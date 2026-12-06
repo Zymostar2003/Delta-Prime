@@ -1,0 +1,8 @@
+{
+  "name": "card77-server",
+  "version": "0.1.0",
+  "description": "Game and wallet server for card77 (test money only)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
