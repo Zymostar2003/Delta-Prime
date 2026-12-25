@@ -75,15 +75,24 @@ CREATE TABLE IF NOT EXISTS card77.glider_rounds (
 CREATE TABLE IF NOT EXISTS card77.glider_bets (
   round_n bigint NOT NULL REFERENCES card77.glider_rounds(n),
   player_id text NOT NULL REFERENCES card77.players(id),
+  slot smallint NOT NULL DEFAULT 1,
   stake bigint NOT NULL CHECK (stake > 0),
   auto100 integer NOT NULL,
   status text NOT NULL,
   out100 integer,
   paid bigint NOT NULL DEFAULT 0,
   t bigint NOT NULL,
-  PRIMARY KEY (round_n, player_id)
+  PRIMARY KEY (round_n, player_id, slot)
 );
+/* tables made before there were two bets per round */
+ALTER TABLE card77.glider_bets ADD COLUMN IF NOT EXISTS slot smallint NOT NULL DEFAULT 1;
+DO $$ BEGIN
+  IF (SELECT array_length(conkey, 1) FROM pg_constraint WHERE conrelid = 'card77.glider_bets'::regclass AND contype = 'p') = 2 THEN
+    ALTER TABLE card77.glider_bets DROP CONSTRAINT glider_bets_pkey, ADD PRIMARY KEY (round_n, player_id, slot);
+  END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS glider_bets_player ON card77.glider_bets (player_id, round_n);
+CREATE INDEX IF NOT EXISTS glider_bets_top ON card77.glider_bets (out100 DESC) WHERE status = 'won';
 CREATE INDEX IF NOT EXISTS glider_bets_open ON card77.glider_bets (round_n) WHERE status = 'open';
 CREATE INDEX IF NOT EXISTS withdrawals_player ON card77.withdrawals (player_id);
 CREATE INDEX IF NOT EXISTS withdrawals_open ON card77.withdrawals (created_at) WHERE status IN ('pending', 'review');

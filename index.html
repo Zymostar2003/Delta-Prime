@@ -150,27 +150,88 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 @keyframes shake { 25% { translate: -5px; } 50% { translate: 5px; } 75% { translate: -3px; } }
 
 /* ---------- glider ---------- */
-.board-sky { padding: 0; overflow: hidden; }
-.past { display: flex; gap: 6px; padding: 10px 12px; overflow: hidden; border-bottom: 1px solid var(--felt-edge); min-height: 47px; }
-.past span { flex: none; padding: 2px 10px; border-radius: 13px; background: rgba(0,0,0,.25); font-size: .86rem; font-weight: 600; line-height: 22px; color: #b5d0c2; font-variant-numeric: tabular-nums; }
-.past span.mid { color: var(--success); }
-.past span.high { color: var(--gold); }
-.sky { position: relative; height: clamp(190px, calc(100dvh - 440px), 330px); }
+#viewGlider { --g-line: #26282b; --g-box: #1a1c1e; --g-in: #0d0e0f; --low: #4db5f5; --mid: #a47bff; --high: #ff5cae; position: relative; gap: 8px; }
+.gl-main { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.gl-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gl-modes { display: flex; padding: 3px; border-radius: 20px; background: var(--g-box); border: 1px solid var(--g-line); }
+.gl-modes button, .bp-tabs button, .gl-tabs button { border-radius: 17px; color: #a7adb3; font-weight: 600; }
+.gl-modes button { height: 34px; padding: 0 12px; font-size: .9rem; white-space: nowrap; }
+.gl-dep { display: none; height: 40px; padding: 0 14px; border-radius: 20px; background: var(--gold); color: var(--gold-ink); font-weight: 700; font-size: .92rem; }
+.gl-bar .gl-bal { margin-left: auto; }
+.gl-modes .active, .bp-tabs .active, .gl-tabs .active { background: #34373b; color: #fff; }
+.gl-bal { min-height: 40px; text-align: right; font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+.gl-bal small { color: #a7adb3; font-weight: 600; font-size: .78rem; margin-left: 4px; }
+.past { display: flex; gap: 14px; overflow: hidden; height: 24px; align-items: center; padding: 0 4px; -webkit-mask: linear-gradient(90deg, #000 88%, transparent); mask: linear-gradient(90deg, #000 88%, transparent); }
+.past span { flex: none; font-size: .88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.x-low { color: var(--low); } .x-mid { color: var(--mid); } .x-high { color: var(--high); }
+.sky { position: relative; height: clamp(180px, calc(100dvh - 520px), 340px); border-radius: var(--r-l); border: 1px solid var(--g-line); background: #000; overflow: hidden; }
 .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sky-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 16px 24px; pointer-events: none; }
-.sky-x { font-size: clamp(3rem, 16vw, 5.6rem); font-weight: 800; font-stretch: 108%; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.sky-x.down { color: var(--danger); }
-.sky-note { font-weight: 600; min-height: 1.5em; color: #d5e5dc; }
-.panel .segment { border: 1px solid var(--line); background: var(--surface); margin-bottom: 0; }
-.auto-row { display: grid; grid-template-columns: 1fr 120px; align-items: center; gap: 12px; font-size: .9rem; }
-.auto-row b { display: block; font-weight: 600; }
-.auto-row small { color: var(--text-muted); font-size: .84rem; }
-.auto-row input { width: 100%; height: 44px; text-align: center; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-variant-numeric: tabular-nums; }
-.auto-row input:disabled { opacity: .5; }
-.auto-row input::placeholder { color: #8ba296; font-weight: 500; }
-#gBtn { transition: none; min-height: 60px; font-variant-numeric: tabular-nums; }
-#gBtn.cash { background: var(--success); border-color: var(--success); color: #05281a; font-size: 1.2rem; }
-#gBtn.cancel { background: var(--raised); border-color: var(--line); color: var(--text); }
+.sky-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 16px 14px; pointer-events: none; }
+.sky-x { font-size: clamp(3.2rem, 17vw, 6rem); font-weight: 800; font-stretch: 108%; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.sky-x.down { color: #ff5a4d; }
+.sky-note { font-weight: 600; min-height: 1.5em; color: #d9dcdf; }
+.gl-wait { display: none; justify-items: center; gap: 6px; }
+.waiting .gl-wait { display: grid; }
+.waiting .sky-x { display: none; }
+.gl-wait svg { width: 50px; height: 50px; color: var(--gold); }
+.gl-wait b { font-size: 1.15rem; font-weight: 800; font-stretch: 112%; }
+.gl-meter { width: 180px; height: 6px; border-radius: 3px; background: #2b2e31; overflow: hidden; margin: 4px 0; }
+.gl-meter i { display: block; height: 100%; background: var(--gold); transform-origin: 0 50%; }
+.gl-watch { position: absolute; right: 10px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 13px; background: rgba(38,40,43,.85); font-size: .84rem; color: #d9dcdf; }
+.gl-watch svg { width: 16px; height: 16px; }
+.gl-pads { display: grid; gap: 8px; }
+.bp { position: relative; background: var(--g-box); border: 1px solid var(--g-line); border-radius: var(--r-l); padding: 8px 10px 10px; }
+.bp.cash { border-color: var(--gold); } .bp.wait { border-color: #c4392e; }
+.bp-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 196px; margin: 0 auto 8px; padding: 3px; border-radius: 18px; background: var(--g-in); }
+.bp-tabs button { height: 30px; font-size: .88rem; }
+.bp-tabs .on::after { content: ' ●'; color: var(--gold); font-size: .7em; vertical-align: .15em; }
+.bp-fold { position: absolute; right: 6px; top: 3px; width: 44px; height: 44px; display: grid; place-items: center; color: #a7adb3; }
+.bp-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 10px; }
+.bp-step { display: grid; grid-template-columns: 38px 1fr 38px; align-items: center; background: var(--g-in); border-radius: 20px; }
+.bp-step button { width: 32px; height: 32px; margin: 4px 3px; display: grid; place-items: center; border-radius: 50%; background: #34373b; }
+.bp-step .icon { width: 16px; height: 16px; }
+.bp-step input { min-width: 0; width: 100%; height: 40px; border: 0; background: none; text-align: center; font-weight: 700; font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+.bp-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+.bp-chips button { height: 32px; border-radius: 16px; background: var(--g-in); color: #b4babf; font-size: .92rem; }
+.bp fieldset:disabled { opacity: .45; }
+.bp-go { min-height: 114px; border-radius: 16px; border: 1px solid #7fd069; background: #227d10; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.12rem; font-weight: 600; line-height: 1.25; padding: 6px; }
+.bp-go b { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bp-go small { font-size: .84rem; font-weight: 500; }
+.bp-go:hover:not(:disabled) { background: #1d6d0d; }
+.bp-go.cancel { background: #b3261e; border-color: #ff8a75; } .bp-go.cancel:hover:not(:disabled) { background: #9c1f18; }
+.bp-go.cashout { background: var(--gold); border-color: #ffe29a; color: var(--gold-ink); } .bp-go.cashout:hover:not(:disabled) { background: var(--gold-press); }
+.bp-go:disabled { background: #2b2e31; border-color: #3a3d41; color: #b4babf; }
+.bp-auto { display: none; justify-content: space-between; align-items: center; gap: 2px 8px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--g-line); font-size: .9rem; white-space: nowrap; }
+.bp.auto .bp-auto { display: flex; }
+.bp-auto label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.sw { appearance: none; -webkit-appearance: none; flex: none; width: 42px; height: 24px; border-radius: 12px; background: #3a3d41; position: relative; cursor: pointer; transition: background-color .15s; }
+.sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.sw:checked { background: #2c9a16; } .sw:checked::after { transform: translateX(18px); }
+.bp-x { width: 74px; height: 38px; border-radius: 19px; border: 0; background: var(--g-in); text-align: center; font-weight: 700; }
+.bp-x:disabled { opacity: .45; }
+.gl-list { background: var(--g-box); border: 1px solid var(--g-line); border-radius: var(--r-l); padding: 8px 10px 12px; min-width: 0; align-self: start; }
+.gl-tabs { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; border-radius: 18px; background: var(--g-in); }
+.gl-tabs button { height: 32px; font-size: .88rem; }
+.gl-sum { display: flex; justify-content: space-between; padding: 10px 4px 6px; font-size: .88rem; color: #a7adb3; }
+.gl-sum b { color: #fff; }
+.gl-row { display: grid; grid-template-columns: 1.1fr 1fr .8fr 1fr; gap: 6px; padding: 7px 10px; border-radius: 9px; background: var(--g-in); margin-top: 3px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.gl-row > :nth-child(n+2) { text-align: right; }
+.gl-row.head { background: none; color: #a7adb3; font-size: .8rem; padding: 2px 10px; }
+.gl-row.won { background: #12330c; }
+.gl-empty { padding: 16px 8px 6px; text-align: center; color: #a7adb3; font-size: .9rem; }
+#viewGlider .lex-fair code, #viewGlider .terms { background: var(--g-box); border-color: var(--g-line); }
+.gl-load { position: absolute; inset: 0; z-index: 20; min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--g-page, #0a0b0c); transition: opacity .3s; }
+.gl-load.done { opacity: 0; pointer-events: none; }
+.gl-load svg { width: 74px; height: 74px; color: var(--gold); }
+.gl-load b { font-size: 1.7rem; font-weight: 800; font-stretch: 116%; }
+.gl-load span { color: #a7adb3; font-size: .92rem; min-height: 1.5em; }
+.gl-dots { display: flex; gap: 12px; height: 26px; align-items: center; }
+.gl-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); animation: gdot 1.05s infinite ease-in-out; }
+.gl-dots i:nth-child(2) { animation-delay: .15s; } .gl-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes gdot { 0%, 70%, 100% { opacity: .35; transform: scale(.8); } 35% { opacity: 1; transform: scale(1.9); } }
+body.in-glider { background: #0a0b0c; }
+body.in-glider .topbar { background: #131516; border-color: #26282b; }
+body.in-glider .recent { display: none; }
 
 /* ---------- vault ---------- */
 .vault-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
@@ -262,10 +323,11 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
     .lex-status { margin: 4px 0 8px; }
     .lex-card { height: 72px; }
     .practising .arena { min-height: 260px; }
-    .board.board-sky { padding: 0; }
-    .sky { height: 160px; }
-    .past { min-height: 39px; padding: 6px 12px; }
+    .sky { height: 170px; }
+    .sky-x { font-size: 3.4rem; }
 }
+@media (max-width: 859px) { body.in-glider .wallet { display: none; } .gl-dep.on { display: block; } body.in-glider .stage { padding: 8px 8px 24px; } }
+@media (max-width: 400px) { .gl-bar { gap: 6px; } .gl-modes button { padding: 0 9px; font-size: .86rem; } .gl-dep { padding: 0 11px; } .gl-bal { font-size: 1rem; } .gl-dep.on { font-size: .86rem; } .gl-bal:has(+ .on) small { display: none; } }
 @media (max-width: 374px) { .wallet .btn .icon { display: none; } .wallet .btn { padding: 0 9px; font-size: .88rem; } .balance b { font-size: 1.05rem; } .tabs { gap: 15px; } }
 
 /* ---------- tablets and desktop ---------- */
@@ -295,10 +357,12 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
     .vault-grid { gap: 12px; }
     .vault-card { height: clamp(88px, 14vh, 116px); }
     .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px; }
-    .panel .stepper, .terms, .lex-fair code, .panel .segment, .auto-row input { background: var(--bg); }
-    .board.board-sky { padding: 0; }
-    .sky { height: clamp(340px, 56vh, 480px); }
-    .past { padding: 12px 18px; }
+    .panel .stepper, .terms, .lex-fair code { background: var(--bg); }
+    #viewGlider.active { grid-template-columns: 330px minmax(0, 1fr); gap: 12px; }
+    .gl-main { grid-column: 2; grid-row: 1; }
+    .gl-list { grid-column: 1; grid-row: 1; }
+    .gl-pads { grid-template-columns: 1fr 1fr; align-items: start; }
+    .sky { height: clamp(260px, calc(100vh - 430px), 480px); }
     .panel-body { gap: 16px; }
     .recent { max-width: calc(100% - 354px); }
     .auth-overlay { grid-template: 1fr / 1fr 1fr; }
@@ -380,28 +444,29 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 
     <!-- Glider -->
     <section class="game-view" id="viewGlider" aria-label="Glider">
-        <div class="board board-sky">
+        <div class="gl-load" id="gLoad"><svg aria-hidden="true"><use href="#i-delta"/></svg><b>Glider</b><div class="gl-dots" aria-hidden="true"><i></i><i></i><i></i></div><span id="gLoadNote" role="status">Loading the game...</span></div>
+        <div class="gl-main">
+            <div class="gl-bar">
+                <div class="gl-modes"><button type="button" id="gFreeTab" onclick="gMode(false)">Free play</button><button type="button" id="gPaidTab" onclick="gMode(true)">Wallet</button></div>
+                <button type="button" class="gl-bal money" onclick="quickTx('deposit')" id="gBal" aria-label="Open wallet"></button>
+                <button type="button" class="gl-dep" onclick="quickTx('deposit')" id="gDep">Deposit</button>
+            </div>
             <div class="past" id="gPast" aria-label="Last rounds"></div>
-            <div class="sky"><canvas id="gSky" aria-hidden="true"></canvas>
-                <div class="sky-text"><div class="sky-x" id="gX">1.00×</div><div class="sky-note" id="gNote" role="status">Connecting...</div></div></div>
-        </div>
-        <div class="panel"><div class="panel-body">
-            <div class="segment"><button type="button" id="gFreeTab" onclick="gMode(false)">Free play</button><button type="button" id="gPaidTab" onclick="gMode(true)">My wallet</button></div>
-            <fieldset id="gSet"><div class="stake-head"><label for="gStake">Stake (KES)</label><span id="gTop"></span></div>
-                <div class="stepper">
-                    <button type="button" onclick="gStep(-10)" aria-label="Lower stake by 10"><svg class="icon"><use href="#i-minus"/></svg></button>
-                    <input type="number" id="gStake" value="10" min="10" inputmode="decimal" oninput="gShow()">
-                    <button type="button" onclick="gStep(10)" aria-label="Raise stake by 10"><svg class="icon"><use href="#i-plus"/></svg></button>
-                </div>
-            </fieldset>
+            <div class="sky waiting" id="gSkyBox"><canvas id="gSky" aria-hidden="true"></canvas>
+                <div class="sky-text">
+                    <div class="gl-wait"><svg aria-hidden="true"><use href="#i-delta"/></svg><b>Next flight</b><div class="gl-meter"><i id="gMeter"></i></div></div>
+                    <div class="sky-x" id="gX">1.00×</div><div class="sky-note" id="gNote" role="status"></div></div>
+                <div class="gl-watch"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span id="gWatching">1</span><span>watching</span></div></div>
             <label class="terms" id="gTerms"><input type="checkbox" class="terms-check" onchange="saveTerms(this)"><span>I am 18 or older. I understand these are games of chance and I can lose my stake.</span></label>
-            <button class="btn btn-primary" id="gBtn" onclick="gPress()" disabled>Connecting...</button>
-            <label class="auto-row"><span><b>Auto cash-out</b><small>Optional, like 2.00</small></span><input type="number" id="gAuto" min="1.01" step="0.01" placeholder="Off" inputmode="decimal"></label>
-            <p class="hint" id="gHint"></p>
+            <div class="gl-pads" id="gPads"></div>
+        </div>
+        <div class="gl-list">
+            <div class="gl-tabs"><button type="button" onclick="gList('all')" id="gTabAll">All bets</button><button type="button" onclick="gList('mine')" id="gTabMine">My bets</button><button type="button" onclick="gList('top')" id="gTabTop">Top</button></div>
+            <div id="gRows"></div>
             <details class="lex-fair"><summary id="gFair">How do I know it's fair?</summary>
                 <p>The crash point is fixed before betting opens. You get its seal first and the proof after the crash. Your browser checks that they match.</p>
                 Seal of this round<code id="gSeal">-</code>Proof of the last round<code id="gProof">-</code></details>
-        </div></div>
+        </div>
     </section>
 
     <!-- Vault -->
@@ -447,7 +512,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
             <p>On average, KES 95 of every KES 100 staked goes back to players, so the longer you play, the more you should expect to lose. No skill or pattern changes the odds. Only stake what you can afford to lose.</p>
             <h3>Glider</h3>
             <p>A game of chance: the multiplier climbs from 1.00× until the glider falls, which can happen at any moment, even at the start. Cash out before that and you get your stake times the multiplier. If it falls first, you lose the stake.</p>
-            <p>Every flight ends at 100× at the latest. Each bet also has a top win, shown above the stake, and cashes out by itself when it gets there. A slow connection can make your cash-out arrive late, so an auto cash-out is safer. It works even if you lose your connection.</p>
+            <p>Every flight ends at 100× at the latest. Each bet also has a top win, shown on the bet button, and cashes out by itself when it gets there. You can place two bets in each round. Auto bet repeats your bet every round until you turn it off or leave the game. A slow connection can make your cash-out arrive late, so an auto cash-out is safer. It works even if you lose your connection.</p>
             <p>On average, KES 95 of every KES 100 staked goes back to players, wherever you cash out. Past rounds tell you nothing about the next one.</p>
             <h3>Vault</h3>
             <p>A 4×4 grid hides 8 pairs. Turn two cards at a time and match them all within 40 seconds. Practice only, no money is used.</p>
@@ -652,6 +717,7 @@ const distort = (base, charset = CHARSET_SAFE) => {
 function updateUI() {
     walletEl.textContent = fmt(wallet);
     walletModalDisplay.textContent = fmt(wallet);
+    if (gPaidMode && $('gPads').children.length) gShow();
 }
 
 /* ---------- Toasts ---------- */
@@ -1135,58 +1201,103 @@ function checkAnswer(clicked) {
 /* ============================================================
    GLIDER: a shared round. The server sends the start and the crash, the page draws the climb between them.
    ============================================================ */
-const G_GROWTH = 0.00006, G_MAX = 100;
-let gFeed = null, gRound = null, gOffset = 0, gFrame = 0, gPollTimer = null;
-let gPaidMode = false, gFree = 1000;
-let gBet = null, gQueue = null, gBusy = false;    // gBet: the bet in play. gQueue: a bet for the next round.
-let gCrashT = 0, gTopPay = 0;
+const G_GROWTH = 0.00006, G_MAX = 100, G_PHASE = { bet: 0, fly: 1, crash: 2 };
+let gFeed = null, gRound = null, gOffset = 0, gFrame = 0, gPollTimer = null, gSyncTimer = null, gLoaded = false;
+let gPaidMode = false, gFree = 1000, gCrashT = 0, gTopPay = 0, gTab = 'all';
+const gMine = [];           // this visit's finished bets, newest first
+/* two bet boxes. bet: in play or just finished. queue: waiting for the next round. auto: bets again every round. */
+const gBox = [1, 2].map(slot => ({ slot, bet: null, queue: null, busy: false, auto: false }));
 const gNow = () => Date.now() + gOffset;
 const gMult = () => Math.min(G_MAX, Math.floor(100 * Math.exp(G_GROWTH * Math.max(0, gNow() - gRound.startsAt))) / 100);
+const gColor = x => x >= 10 ? 'x-high' : x >= 2 ? 'x-mid' : 'x-low';
+const gIsOpen = b => !!b.bet && b.bet.status === 'open';
+const gEl = (b, q) => $('gPads').children[b.slot - 1].querySelector(q);
+const gPay = (stake, x) => Math.floor(stake * x * 100 + 1e-6) / 100;
+
+function gBuild() {
+    $('gPads').innerHTML = gBox.map((b, i) => `<div class="bp">
+        <div class="bp-tabs"><button type="button" class="active" onclick="gPad(${i}, false)">Bet</button><button type="button" onclick="gPad(${i}, true)">Auto</button></div>
+        ${i ? '<button type="button" class="bp-fold" onclick="gFold()" aria-label="Show or hide the second bet"><svg class="icon"><use href="#i-minus"/></svg></button>' : ''}
+        <div class="bp-row"><fieldset>
+            <div class="bp-step"><button type="button" onclick="gStep(${i}, -10)" aria-label="Lower stake by 10"><svg class="icon"><use href="#i-minus"/></svg></button>
+                <input type="number" class="bp-stake" value="10" min="10" inputmode="decimal" aria-label="Stake for bet ${i + 1}" oninput="gShow()">
+                <button type="button" onclick="gStep(${i}, 10)" aria-label="Raise stake by 10"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+            <div class="bp-chips">${[20, 50, 75, 100].map(v => `<button type="button" data-v="${v}" onclick="gStake(${i}, ${v})">${v}</button>`).join('')}</div>
+        </fieldset><button type="button" class="bp-go" onclick="gPress(${i})" disabled></button></div>
+        <div class="bp-auto"><label><input type="checkbox" class="sw sw-bet" onchange="gAutoBet(${i}, this.checked)">Auto bet</label>
+            <span style="display:flex;align-items:center;gap:8px"><label><input type="checkbox" class="sw sw-out" onchange="gShow()">Auto cash-out</label><input type="number" class="bp-x" value="2.00" min="1.01" step="0.01" inputmode="decimal" aria-label="Auto cash-out multiplier"></span></div>
+    </div>`).join('');
+    if (localStorage.getItem('glider_one') === '1') gFold(true);
+}
+gBuild();
+function gPad(i, auto) {
+    const p = $('gPads').children[i], t = p.querySelectorAll('.bp-tabs button');
+    p.classList.toggle('auto', auto); t[0].classList.toggle('active', !auto); t[1].classList.toggle('active', auto);
+}
+function gFold(hide) {
+    const p = $('gPads').children[1], row = p.querySelector('.bp-row'), b = gBox[1];
+    if (hide !== true) hide = row.style.display !== 'none';
+    if (hide && (gIsOpen(b) || b.queue || b.auto)) return toast('Finish or cancel this bet first.', 'info');
+    row.style.display = p.querySelector('.bp-tabs').style.display = hide ? 'none' : '';
+    p.style.minHeight = hide ? '48px' : ''; if (hide) gPad(1, false);
+    p.querySelector('.bp-fold use').setAttribute('href', hide ? '#i-plus' : '#i-minus');
+    localStorage.setItem('glider_one', hide ? '1' : '0');
+}
 
 /* connect only while the game is on screen */
 function gWatch() {
     const on = activeMode === 'glider' && !document.hidden;
+    document.body.classList.toggle('in-glider', activeMode === 'glider');
     if (!on) {
         if (gFeed) gFeed.close();
         clearInterval(gPollTimer); cancelAnimationFrame(gFrame);
-        if (gQueue) { gQueue = null; toast('Your bet for the next round was cancelled because you left the game.', 'info', 4000); }
+        if (gStop()) toast('Your next bets were cancelled because you left the game.', 'info', 4000);
         gFeed = gPollTimer = null; gFrame = 0; return;
     }
     if (gFeed) return;
-    gFeed = new EventSource(API_BASE + '/api/glider/live');
+    const opened = Date.now();
     let heard = 0;
+    gFeed = new EventSource(API_BASE + '/api/glider/live');
     gFeed.onmessage = e => { heard = Date.now(); gState(JSON.parse(e.data)); };
     gFeed.onerror = () => { heard = 0; };
-    const opened = Date.now();
     gPollTimer = setInterval(async () => {       // the live feed is blocked or down: ask instead
         if (heard || Date.now() - opened < 3000) return;
         try { const s = await api('/api/glider/state'); if (!heard) gState(s); }
-        catch (e) { $('gNote').textContent = 'No connection. Trying again...'; }
+        catch (e) { $('gLoadNote').textContent = $('gNote').textContent = 'No connection. Trying again...'; }
     }, 1000);
     gSync(); gShow();
     gFrame = requestAnimationFrame(gDraw);
 }
-function gState(s) {
-    if (gRound && s.n < gRound.n) return;
-    const before = gRound, fresh = !before || before.n !== s.n || before.phase !== s.phase;
-    gRound = s; gOffset = s.now - Date.now();
-    gTopPay = s.maxPayKES;
-    if (!fresh) return;
-    $('gPast').innerHTML = s.past.map(x => `<span class="${x >= 10 ? 'high' : x >= 2 ? 'mid' : ''}">${Number(x).toFixed(2)}×</span>`).join('');
-    $('gSeal').textContent = s.seal;
-    if (s.phase === 'crash') {
-        gCrashT = performance.now();
-        $('gProof').textContent = s.proof; gCheck(s, before);
-        if (gBet && gBet.n === s.n && gBet.status === 'open') {
-            if (gBet.paid) gSync();                        // the server decides
-            else if (gBet.autoX <= Number(s.crash)) gFinish({ ...gBet, status: 'won', outX: gBet.autoX });
-            else gFinish({ ...gBet, status: 'lost' });
-        }
-    }
-    if (s.phase !== 'crash' && gBet && gBet.n < s.n && gBet.status === 'open' && gBet.paid) gSync();
-    else if (gBet && gBet.n < s.n && gBet.status === 'open') gFinish({ ...gBet, status: 'lost' });    // free play, feed was away
-    if (s.phase === 'bet' && gQueue) { const q = gQueue; gQueue = null; gPlace(q); }
+/* drops bets that have not been placed yet; true if there were any */
+function gStop() {
+    let any = false;
+    for (const b of gBox) { if (b.queue || b.auto) any = true; b.queue = null; b.auto = false; gEl(b, '.sw-bet').checked = false; }
     gShow();
+    return any;
+}
+function gState(s) {
+    const before = gRound;
+    if (before && (s.n < before.n || (s.n === before.n && G_PHASE[s.phase] < G_PHASE[before.phase]))) return;    // arrived late
+    const fresh = !before || before.n !== s.n || before.phase !== s.phase;
+    gRound = s; gOffset = s.now - Date.now(); gTopPay = s.maxPayKES;
+    $('gWatching').textContent = Math.max(1, s.watching);
+    if (!gLoaded) { gLoaded = true; setTimeout(() => $('gLoad').classList.add('done'), 700); }
+    if (!fresh) return gRows();
+    $('gPast').innerHTML = s.past.map(x => `<span class="${gColor(x)}">${Number(x).toFixed(2)}x</span>`).join('');
+    $('gSeal').textContent = s.seal;
+    if (s.phase === 'crash') { gCrashT = performance.now(); $('gProof').textContent = s.proof; gCheck(s, before); }
+    for (const b of gBox) {
+        if (!gIsOpen(b)) continue;
+        const over = b.bet.n < s.n || s.phase === 'crash';
+        if (over && b.bet.paid) gSync();                       // the server decides
+        else if (over) gFinish(b, b.bet.n === s.n && b.bet.autoX <= Number(s.crash) ? { status: 'won', outX: b.bet.autoX } : { status: 'lost' });
+    }
+    if (s.phase === 'bet') for (const b of gBox) {
+        const q = b.queue || (b.auto && !b.busy && !gIsOpen(b) ? gRead(b) : null);
+        b.queue = null;
+        if (q) gPlace(b, q); else if (b.auto && !gIsOpen(b)) gAutoOff(b);
+    }
+    gShow(); gRows();
 }
 /* the page works out the crash point itself and compares it with what was sealed */
 async function gCheck(s, before) {
@@ -1202,146 +1313,197 @@ async function gCheck(s, before) {
 
 /* ---------- betting ---------- */
 function gMode(paid) {
-    if (gQueue || (gBet && gBet.status === 'open')) return toast('Finish your bet first.', 'info');
+    if (paid === gPaidMode) return;
+    if (gBox.some(b => gIsOpen(b) || b.queue || b.auto || b.busy)) return toast('Finish your bets first.', 'info');
     gPaidMode = paid;
     gShow();
 }
-function gStep(d) {
-    const top = gRound ? gRound.maxStakeKES : 100;
-    $('gStake').value = Math.min(top, Math.max(MIN_BET, (parseFloat($('gStake').value) || 0) + d)); gShow();
+function gStake(i, v) { gEl(gBox[i], '.bp-stake').value = Math.min(gRound ? gRound.maxStakeKES : 100, Math.max(MIN_BET, v)); gShow(); }
+function gStep(i, d) { gStake(i, (parseFloat(gEl(gBox[i], '.bp-stake').value) || 0) + d); }
+/* the bet as set in a box, or null with a message */
+function gRead(b) {
+    const no = (m, t = 'error') => { toast(m, t, 4000); return null; };
+    if (gPaidMode && !document.querySelector('.terms-check').checked) { $('gTerms').classList.add('missing'); return no('Tick the box to confirm your age and the rules.', 'info'); }
+    const stake = money(parseFloat(gEl(b, '.bp-stake').value)), auto = gEl(b, '.sw-out').checked ? money(parseFloat(gEl(b, '.bp-x').value)) : null;
+    if (!(stake >= gRound.minStakeKES)) return no('Minimum stake is KES ' + gRound.minStakeKES + '.');
+    if (stake > gRound.maxStakeKES) return no('Maximum stake is KES ' + gRound.maxStakeKES + '.');
+    if (auto !== null && !(auto >= 1.01)) return no('Auto cash-out must be 1.01 or more.');
+    if (gPaidMode && wallet < stake) return no('Your balance is below that stake. Deposit, or switch to free play.', 'info');
+    return { stake, auto, paid: gPaidMode };
 }
-function gPress() {
-    if (gBusy || !gRound) return;
-    if (gBet && gBet.status === 'open' && gBet.n === gRound.n) { if (gRound.phase === 'fly') gCash(); return; }
-    if (gQueue) { gQueue = null; return gShow(); }
-    if (gPaidMode && !document.querySelector('.terms-check').checked) {
-        $('gTerms').classList.add('missing'); return toast('Tick the box to confirm your age and the rules.', 'info', 4000);
-    }
-    const stake = money(parseFloat($('gStake').value)), typed = $('gAuto').value.trim(), auto = typed ? money(parseFloat(typed)) : null;
-    if (!(stake >= gRound.minStakeKES)) return toast('Minimum stake is KES ' + gRound.minStakeKES + '.', 'error');
-    if (stake > gRound.maxStakeKES) return toast('Maximum stake is KES ' + gRound.maxStakeKES + '.', 'error');
-    if (typed && !(auto >= 1.01)) return toast('Auto cash-out must be 1.01 or more.', 'error');
-    if (!gPaidMode && gFree < stake) { gFree = 1000; toast('Free play coins topped up to 1,000.', 'info'); }
-    if (gPaidMode && wallet < stake) return toast('Your balance is below that stake. Deposit, or switch to free play.', 'info', 4000);
-    const bet = { stake, auto, paid: gPaidMode };
-    if (gRound.phase === 'bet') gPlace(bet); else { gQueue = bet; gShow(); }
+function gAutoOff(b) { b.auto = false; gEl(b, '.sw-bet').checked = false; }
+function gAutoBet(i, on) {
+    const b = gBox[i];
+    if (on && (!gRound || (gPaidMode && !gRound.paid) || !gRead(b))) return gAutoOff(b);
+    b.auto = on;
+    if (!on) b.queue = null;
+    else if (!gIsOpen(b) && !b.busy && gRound.phase === 'bet' && !(b.bet && b.bet.n === gRound.n)) gPlace(b, gRead(b));
+    gShow();
 }
-async function gPlace(b) {
+function gPress(i) {
+    const b = gBox[i];
+    if (b.busy || !gRound) return;
+    if (gIsOpen(b)) { if (gRound.phase === 'fly' && b.bet.n === gRound.n) gCash(b); return; }
+    if (b.queue || (b.auto && gRound.phase !== 'bet')) { b.queue = null; gAutoOff(b); return gShow(); }
+    const q = gRead(b);
+    if (!q) return;
+    if (gRound.phase === 'bet') gPlace(b, q); else { b.queue = q; gShow(); }
+}
+async function gPlace(b, q) {
     const n = gRound.n;
-    if (!b.paid) {
-        gFree = money(gFree - b.stake);
-        gBet = { n, stake: b.stake, autoX: Math.min(b.auto || G_MAX, G_MAX, Math.floor(gTopPay / b.stake * 100) / 100), status: 'open', paid: false };
-        return gShow();
+    if (!q.paid) {
+        if (gFree < q.stake) { gFree = 1000; toast('Free play coins topped up to 1,000.', 'info'); }
+        gFree = money(gFree - q.stake);
+        b.bet = { n, stake: q.stake, autoX: Math.min(q.auto || G_MAX, Math.floor(gTopPay / q.stake * 100) / 100), status: 'open', paid: false };
+        gRows(); return gShow();
     }
-    gBusy = true; gShow();
-    try { gTake(await api('/api/glider/bet', { n, stakeKES: b.stake, autoX: b.auto })); }
-    catch (e) { toast(e.message, 'error', 4000); gBusy = false; await gSync(); }     // the answer may have been lost: ask what is true
-    gBusy = false; gShow();
+    b.busy = true; gShow();
+    for (let i = 0; ; i++) {
+        try { gTake(await api('/api/glider/bet', { n, slot: b.slot, stakeKES: q.stake, autoX: q.auto })); break; }
+        catch (e) {
+            if (e.message === 'Too many requests.' && i < 6) { await new Promise(r => setTimeout(r, 270)); continue; }    // both boxes at once
+            toast(e.message, 'error', 4000); gAutoOff(b); await gSync(); break;           // the answer may have been lost: ask what is true
+        }
+    }
+    b.busy = false; gShow();
 }
-async function gCash() {
-    const b = gBet;
-    if (!b.paid) return gFinish({ ...b, status: 'won', outX: Math.min(gMult(), b.autoX) });
-    if (gBusy) return;
-    gBusy = true; gShow();
+async function gCash(b) {
+    const bet = b.bet;
+    if (!bet.paid) return gFinish(b, { status: 'won', outX: Math.min(gMult(), bet.autoX) });
+    if (b.busy) return;
+    b.busy = true; gShow();
     for (let i = 0; i < 3; i++) {
-        try { gTake(await api('/api/glider/cashout', { n: b.n })); break; }
+        try { gTake(await api('/api/glider/cashout', { n: bet.n, slot: b.slot })); break; }
         catch (e) { if (i === 2) { toast(e.message + ' Check your balance.', 'error', 5000); await gSync(); } else await new Promise(r => setTimeout(r, 300)); }
     }
-    gBusy = false; gShow();
+    b.busy = false; gShow();
+    clearTimeout(gSyncTimer); gSyncTimer = setTimeout(gSync, 500);     // two answers can arrive in the wrong order: end on the true balance
 }
-/* reads a bet from the server's answer */
+/* reads bets from the server's answer */
 function gTake(r) {
     setWallet(r.balanceKES);
-    const s = r.bet;
-    if (!s) return;
-    const b = { n: s.n, stake: Number(s.stakeKES), autoX: Number(s.autoX), status: s.status, outX: s.outX && Number(s.outX), won: s.paidKES, paid: true };
-    const mine = gBet && gBet.paid && gBet.n === b.n;
-    if (b.status === 'open') { if (!mine || gBet.status === 'open') { gBet = b; gPaidMode = true; } }
-    else if (mine && gBet.status === 'open') gFinish(b);
-    gShow();
+    for (const s of r.bets) {
+        const b = gBox[s.slot - 1], mine = b.bet && b.bet.paid && b.bet.n === s.n;
+        const bet = { n: s.n, stake: Number(s.stakeKES), autoX: Number(s.autoX), status: s.status, outX: s.outX && Number(s.outX), pays: Number(s.paidKES), paid: true };
+        if (s.status === 'open') { if (!mine) { b.bet = bet; gPaidMode = true; } }
+        else if (mine && gIsOpen(b)) gFinish(b, bet);
+    }
+    gShow(); gRows();
 }
 async function gSync() {
-    if (!window.fbAuth || !window.fbAuth.currentUser || (gBet && !gBet.paid && gBet.status === 'open')) return;
-    if (activeMode !== 'glider' && !gBet) return;
+    if (!window.fbAuth || !window.fbAuth.currentUser || (activeMode !== 'glider' && !gBox.some(b => gIsOpen(b) && b.bet.paid))) return;
+    if (gBox.some(b => gIsOpen(b) && !b.bet.paid)) return;
     try { gTake(await api('/api/glider/me')); } catch (e) {}
 }
-function gFinish(b) {
-    gBet = b;
-    const won = b.status === 'won', pays = won ? (b.paid ? Number(b.won) : money(Math.floor(b.stake * b.outX * 100 + 1e-6) / 100)) : 0;
-    b.pays = pays;
-    if (won && !b.paid) gFree = money(gFree + pays);
-    pushHistory('Glider', won, (b.paid ? 'KES ' + fmt(b.stake) : 'free play') + (won ? ' at ' + b.outX.toFixed(2) + '×' : ''));
-    if (won && activeMode === 'glider') { const r = $('gX').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }
-    gShow();
+function gFinish(b, end) {
+    const bet = b.bet = { ...b.bet, ...end }, won = bet.status === 'won', unit = bet.paid ? 'KES ' : '';
+    if (!bet.paid) { bet.pays = won ? gPay(bet.stake, bet.outX) : 0; gFree = money(gFree + bet.pays); }
+    gMine.unshift({ ...bet, slot: b.slot }); gMine.length = Math.min(gMine.length, 20);
+    if (won && activeMode === 'glider') {
+        toast('Cashed out at ' + bet.outX.toFixed(2) + '×. You get ' + unit + fmt(bet.pays), 'success');
+        const r = $('gX').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2);
+    }
+    gShow(); gRows();
 }
-function gSignedOut() { if (gBet && gBet.paid) gBet = null; if (gQueue && gQueue.paid) gQueue = null; gPaidMode = false; gShow(); }
+function gSignedOut() {
+    gStop();
+    for (const b of gBox) if (b.bet && b.bet.paid) b.bet = null;
+    gMine.length = 0; gPaidMode = false; gShow(); gRows();
+}
 
 /* ---------- drawing ---------- */
 function gShow() {
-    const live = gBet && gRound && gBet.n === gRound.n, open = live && gBet.status === 'open';
-    const paid = gPaidMode, stake = parseFloat($('gStake').value) || 0, btn = $('gBtn');
+    const paid = gPaidMode, unit = paid ? 'KES' : 'coins', locked = paid && gRound && !gRound.paid;
     $('gFreeTab').classList.toggle('active', !paid); $('gPaidTab').classList.toggle('active', paid);
     $('gFreeTab').setAttribute('aria-pressed', !paid); $('gPaidTab').setAttribute('aria-pressed', paid);
-    const locked = paid && gRound && !gRound.paid;
-    $('gHint').textContent = locked ? 'Real-money rounds are not open yet. Free play is ready.' : paid ? 'Bets use your wallet balance.' : 'Free play coins: ' + fmt(gFree) + '. They have no cash value.';
+    $('gBal').innerHTML = fmt(paid ? wallet : gFree) + '<small>' + (paid ? 'KES' : 'coins') + '</small>';
+    $('gBal').setAttribute('aria-label', 'Balance ' + $('gBal').textContent + '. Open wallet'); $('gDep').classList.toggle('on', paid);
     $('gTerms').style.display = paid && !locked && !document.body.classList.contains('terms-ok') ? '' : 'none';
-    $('gTop').textContent = gTopPay && stake ? 'Top win ' + (paid ? 'KES ' : '') + fmt(Math.min(gTopPay, stake * G_MAX)) : '';
-    $('gSet').disabled = $('gAuto').disabled = !!(open || gQueue || gBusy || locked);
-    btn.className = 'btn btn-primary'; btn.disabled = !gRound || gBusy || locked;
-    if (!gRound) return;
-    const unit = paid ? 'KES ' : '';
-    if (locked) btn.textContent = 'Not open yet';
-    else if (open && gRound.phase === 'fly') { btn.classList.add('cash'); gCashText(); }
-    else if (open) { btn.disabled = true; btn.textContent = gRound.phase === 'bet' ? 'Bet placed. Get ready' : 'Checking...'; }
-    else if (gBusy) btn.textContent = 'Placing your bet...';
-    else if (gQueue) { btn.classList.add('cancel'); btn.textContent = 'Cancel bet for next round'; }
-    else btn.textContent = (gRound.phase === 'bet' ? 'Bet ' : 'Bet next round: ') + unit + fmt(stake);
-    gNote();
+    for (const b of gBox) {
+        const pad = $('gPads').children[b.slot - 1], go = gEl(b, '.bp-go'), stake = parseFloat(gEl(b, '.bp-stake').value) || 0, open = gIsOpen(b), fly = gRound && gRound.phase === 'fly';
+        const waiting = !open && (b.queue || (b.auto && gRound && gRound.phase !== 'bet'));
+        pad.querySelector('fieldset').disabled = !!(open || waiting || b.busy || locked || b.auto);
+        gEl(b, '.sw-out').disabled = gEl(b, '.bp-x').disabled = !!(open || waiting || b.busy || b.auto);
+        gEl(b, '.sw-bet').disabled = !!locked;
+        if (gRound) pad.querySelectorAll('.bp-chips button').forEach(c => { c.disabled = Number(c.dataset.v) > gRound.maxStakeKES; });
+        pad.querySelectorAll('.bp-tabs button')[1].classList.toggle('on', b.auto || gEl(b, '.sw-out').checked);
+        go.className = 'bp-go'; pad.classList.remove('cash', 'wait'); go.disabled = !gRound || b.busy || locked;
+        const text = (a, big, c) => { go.innerHTML = '<span>' + a + '</span>' + (big ? '<b>' + big + '</b>' : '') + (c ? '<small>' + c + '</small>' : ''); };
+        if (locked) text('Not open yet', '', 'Use free play');
+        else if (open && fly && !b.busy) { go.classList.add('cashout'); pad.classList.add('cash'); text('Cash out', ' '); gCashText(b); }
+        else if (open) { go.disabled = true; text(gRound && gRound.phase === 'bet' ? 'Bet placed' : 'Checking...', fmt(b.bet.stake) + ' ' + unit); }
+        else if (b.busy) text('Placing bet...');
+        else if (waiting) { go.classList.add('cancel'); pad.classList.add('wait'); text('Cancel', '', 'Waiting for next flight'); }
+        else text('Bet', fmt(stake) + ' ' + unit, gTopPay && stake * G_MAX > gTopPay ? 'Top win ' + fmt(gTopPay) : '');
+    }
+    if (gRound) gNote();
 }
-function gCashText() { $('gBtn').textContent = 'Cash out ' + (gBet.paid ? 'KES ' : '') + fmt(Math.floor(gBet.stake * Math.min(gMult(), gBet.autoX) * 100 + 1e-6) / 100); }
+function gCashText(b) {
+    const el = gEl(b, '.bp-go b'), t = fmt(gPay(b.bet.stake, Math.min(gMult(), b.bet.autoX))) + (b.bet.paid ? ' KES' : ' coins');
+    if (el && el.textContent !== t) el.textContent = t;
+}
 function gNote() {
-    const live = gBet && gBet.n === gRound.n, unit = live && gBet.paid ? 'KES ' : '';
+    const now = gBox.filter(b => b.bet && b.bet.n === gRound.n), lost = now.filter(b => b.bet.status === 'lost'), auto = now.filter(b => gIsOpen(b) && b.bet.autoX < Math.min(G_MAX, Math.floor(gTopPay / b.bet.stake * 100) / 100));
     let t = '';
-    if (live && gBet.status === 'won') t = 'You cashed out ' + unit + fmt(gBet.pays) + ' at ' + gBet.outX.toFixed(2) + '×';
-    else if (gRound.phase === 'crash') t = live && gBet.status === 'lost' ? 'It fell. You lost ' + unit + fmt(gBet.stake) : 'It fell';
-    else if (gRound.phase === 'bet') t = 'Place your bet';
-    else if (live && gBet.status === 'open' && gBet.autoX < G_MAX) t = 'Cashes out by itself at ' + gBet.autoX.toFixed(2) + '×';
+    if (gPaidMode && !gRound.paid) t = 'Real-money rounds are not open yet';
+    else if (gRound.phase === 'crash') t = lost.length ? 'It fell. You lost ' + (lost[0].bet.paid ? 'KES ' : '') + fmt(lost.reduce((a, b) => a + b.bet.stake, 0)) : 'It fell';
+    else if (gRound.phase === 'fly' && auto.length) t = 'Cashes out by itself at ' + auto.map(b => b.bet.autoX.toFixed(2) + '×').join(' and ');
     if ($('gNote').textContent !== t) $('gNote').textContent = t;
 }
-const gCanvas = $('gSky'), gCtx = gCanvas.getContext('2d');
+function gList(tab) { gTab = tab; gRows(); }
+function gRows() {
+    for (const [id, t] of [['gTabAll', 'all'], ['gTabMine', 'mine'], ['gTabTop', 'top']]) { $(id).classList.toggle('active', gTab === t); $(id).setAttribute('aria-pressed', gTab === t); }
+    const s = gRound, row = (who, stake, x, win) => `<div class="gl-row${x ? ' won' : ''}"><span>${who}</span><span>${stake}</span><span class="${x ? gColor(x) : ''}">${x ? Number(x).toFixed(2) + 'x' : '-'}</span><span>${x ? win : '-'}</span></div>`;
+    const head = a => `<div class="gl-row head"><span>${a}</span><span>Bet</span><span>Out at</span><span>Win</span></div>`;
+    let h = '';
+    if (gTab === 'mine') h = gMine.length ? head('Round') + gMine.map(b => row('#' + b.n + (b.paid ? '' : ' free'), fmt(b.stake), b.outX, fmt(b.pays))).join('') : '<p class="gl-empty">Your bets from this visit will show here.</p>';
+    else if (gTab === 'top') h = s && s.top.length ? head('Player') + s.top.map(b => row(b.who, b.stakeKES, b.outX, b.paidKES)).join('') : '<p class="gl-empty">The highest real-money cash-outs will show here.</p>';
+    else {
+        /* your free bets are only on this page, so they are added here and marked */
+        const free = gBox.filter(b => b.bet && !b.bet.paid && s && b.bet.n === s.n).map(b => row('You, free', fmt(b.bet.stake), b.bet.outX, fmt(b.bet.pays || 0))).join('');
+        h = (s && s.betCount ? `<div class="gl-sum"><span><b>${s.betCount}</b> ${s.betCount === 1 ? 'bet' : 'bets'}</span><span>Total win <b>KES ${fmt(Number(s.wonKES))}</b></span></div>` : '')
+            + (free || (s && s.betCount) ? head('Player') + free + s.bets.map(b => row(b.who, b.stakeKES, b.outX, b.paidKES)).join('') : '<p class="gl-empty">No bets in this round yet.</p>');
+    }
+    $('gRows').innerHTML = h;
+}
+const gCanvas = $('gSky'), gCtx = gCanvas.getContext('2d'), gCalm = matchMedia('(prefers-reduced-motion: reduce)');
+let gTurn = 0, gLast = 0;
 function gDraw(t) {
     gFrame = requestAnimationFrame(gDraw);
     const w = gCanvas.clientWidth, h = gCanvas.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (gCanvas.width !== Math.round(w * dpr) || gCanvas.height !== Math.round(h * dpr)) { gCanvas.width = Math.round(w * dpr); gCanvas.height = Math.round(h * dpr); }
     const c = gCtx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
     if (!gRound) return;
-    const s = gRound, bet = s.phase === 'bet', down = s.phase === 'crash', m = down ? Number(s.crash) : bet ? 1 : gMult(), X = $('gX');
-    X.classList.toggle('down', down);
-    const label = bet ? Math.max(0, Math.ceil((s.startsAt - gNow()) / 1000)) + 's' : m.toFixed(2) + '×';
-    if (X.textContent !== label) X.textContent = label;
-    if (s.phase === 'fly' && gBet && gBet.n === s.n && gBet.status === 'open') {
-        gCashText();
-        if (m >= gBet.autoX && !gBusy) gCash();
+    const s = gRound, bet = s.phase === 'bet', fly = s.phase === 'fly', down = s.phase === 'crash', m = down ? Number(s.crash) : bet ? 1 : gMult(), X = $('gX');
+    $('gSkyBox').classList.toggle('waiting', bet); X.classList.toggle('down', down);
+    if (bet) $('gMeter').style.transform = 'scaleX(' + Math.max(0, Math.min(1, (s.startsAt - gNow()) / (s.startsAt - s.opensAt))) + ')';
+    else { const label = m.toFixed(2) + 'x'; if (X.textContent !== label) X.textContent = label; }
+    if (fly) for (const b of gBox) if (gIsOpen(b) && b.bet.n === s.n && !b.busy) { gCashText(b); if (m >= b.bet.autoX) gCash(b); }
+    /* light rays from the runway, turning while the glider flies */
+    const L = 16, B = h - 22, R = Math.hypot(w, h) * 1.1;
+    if (fly && !gCalm.matches) gTurn += Math.min(50, t - gLast) * .00012;
+    gLast = t;
+    c.fillStyle = 'rgba(255,255,255,.055)';
+    for (let i = 0; i < 36; i++) { const a = gTurn % (Math.PI / 18) * 1 + i * Math.PI / 18; c.beginPath(); c.moveTo(L, B); c.arc(L, B, R, -a, -a - Math.PI / 36, true); c.closePath(); c.fill(); }
+    if (fly) {
+        const glow = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * .5), rgb = m >= 10 ? '255,92,174' : m >= 2 ? '164,123,255' : '77,181,245';
+        glow.addColorStop(0, `rgba(${rgb},.28)`); glow.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = glow; c.fillRect(0, 0, w, h);
     }
-    /* the view zooms out as the flight goes on */
-    const secs = Math.log(m) / G_GROWTH / 1000, spanT = Math.max(8, secs * 1.18), spanM = Math.max(1, (m - 1) * 1.45);
-    const L = 18, B = h - 26, px = x => L + x / spanT * (w - L - 20), py = y => B - (y - 1) / spanM * (B - 26);
-    c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1; c.beginPath();
-    for (let i = 1; i <= 4; i++) { const y = Math.round(B - i * (B - 10) / 4) + .5; c.moveTo(L, y); c.lineTo(w, y); }
-    c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(L, B + .5); c.lineTo(w, B + .5); c.stroke();
-    const color = down ? '#ff8a75' : '#f2c14b';
+    c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 1; c.beginPath(); c.moveTo(L + .5, 0); c.lineTo(L + .5, B + .5); c.lineTo(w, B + .5); c.stroke();
+    /* the climb: the view zooms out as the flight goes on */
+    const secs = Math.log(m) / G_GROWTH / 1000, spanT = Math.max(8, secs * 1.18), spanM = Math.max(1, (m - 1) * 1.45), H = B - 26;
+    const px = x => L + x / spanT * (w - L - 24), py = y => B - (y - 1) / spanM * H, color = down ? '#ff5a4d' : '#f2c14b';
     let ex = px(secs), ey = py(m);
     if (secs > 0) {
-        c.beginPath(); c.moveTo(px(0), B);
+        c.beginPath(); c.moveTo(L, B);
         for (let i = 1; i <= 60; i++) { const q = secs * i / 60; c.lineTo(px(q), py(Math.exp(G_GROWTH * 1000 * q))); }
         c.strokeStyle = color; c.lineWidth = 4; c.lineJoin = c.lineCap = 'round'; c.stroke();
-        c.lineTo(ex, B); c.closePath(); c.globalAlpha = .14; c.fillStyle = color; c.fill(); c.globalAlpha = 1;
+        c.lineTo(ex, B); c.closePath(); c.globalAlpha = .3; c.fillStyle = color; c.fill(); c.globalAlpha = 1;
     }
-    const slope = Math.atan2((B - 26) / spanM * m * G_GROWTH * 1000, (w - L - 20) / spanT);
+    const slope = Math.atan2(H / spanM * m * G_GROWTH * 1000, (w - L - 24) / spanT);
     let tilt = bet ? 0 : -slope, a = 1;
     if (down) { const f = Math.min(1, (performance.now() - gCrashT) / 900); ex += f * 40; ey = Math.min(B - 6, ey + f * f * h); tilt = -slope + f * (slope + 1.1); a = 1 - f * .4; }
-    c.save(); c.globalAlpha = a; c.translate(Math.min(ex, w - 22) + (bet ? 14 : 0), Math.min(ey, B) - 7); c.rotate(tilt);
+    c.save(); c.globalAlpha = a; c.translate(Math.min(ex, w - 30) + (bet ? 26 : 0), Math.min(ey, B) - 9); c.rotate(tilt); c.scale(1.35, 1.35);
     c.fillStyle = '#f4efe1'; c.beginPath(); c.moveTo(24, 0); c.lineTo(-18, -13); c.lineTo(-9, 0); c.closePath(); c.fill();
     c.fillStyle = color; c.beginPath(); c.moveTo(24, 0); c.lineTo(-18, 11); c.lineTo(-9, 0); c.closePath(); c.fill();
     c.restore();
@@ -1471,6 +1633,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('termsCheckbox').checked = localStorage.getItem('terms_v3') === 'true';
     saveTerms($('termsCheckbox'));
     drawChips();
+    gShow(); gRows();
     lexReset();
     $('vaultGrid').innerHTML = '<div class="vault-card blank"><div class="vault-inner"><div class="vault-face vault-front"></div></div></div>'.repeat(16);
     updateUI();
