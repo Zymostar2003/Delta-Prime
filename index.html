@@ -364,7 +364,6 @@ body[data-view=lexicon] .recent, body[data-view=vault] .recent { display: block;
 .auth-card .signup .signup-only { display: block; }
 #paneSetup h2 { font-size: 1.35rem; margin-bottom: 6px; }
 .setup-text { color: var(--text-muted); margin-bottom: 18px; overflow-wrap: anywhere; }
-.code-in { font-size: 1.5rem; font-weight: 700; letter-spacing: .35em; text-align: center; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
 .auth-note { text-align: center; min-height: 1.5em; margin-top: 10px; font-size: .94rem; }
 
@@ -786,12 +785,9 @@ body[data-view=lexicon] .recent, body[data-view=vault] .recent { display: block;
                     <label class="field"><span>M-Pesa number</span><input type="tel" id="setupPhone" placeholder="0712345678" inputmode="tel" autocomplete="tel"></label>
                     <button class="btn btn-primary">Continue</button>
                 </form>
-                <form id="setupCodeForm" onsubmit="event.preventDefault(); setupCodeGo()" novalidate>
-                    <label class="field"><span>6-digit code</span><input type="text" id="authCode" class="code-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
-                    <button class="btn btn-primary">Confirm</button>
-                </form>
+                <button class="btn btn-primary btn-wide" id="linkDone" onclick="linkGo()">I tapped the link</button>
                 <div class="auth-links">
-                    <button class="link" id="codeAgain" onclick="setupSend()">Send a new code</button>
+                    <button class="link" id="linkAgain" onclick="linkSend()">Send it again</button>
                     <button class="link" onclick="window.fbApi.signOut()">Use another account</button>
                 </div>
             </div>
@@ -852,7 +848,7 @@ window.onAuthChanged = function (user) {
         lexReset(); gSignedOut();
         wallet = 0; savedPhone = null; withdrawPending = null; updateUI(); updateWithdrawBtns();
         $('accountLabel').textContent = 'Not signed in'; breakUntil = null; showBreak(); hist = null; drawHistory(); switchMode('home');
-        setupStep = null; $('paneSetup').style.display = 'none'; $('paneEmail').style.display = 'block'; authMsg('');
+        setupStep = null; clearInterval(linkTimer); $('paneSetup').style.display = 'none'; $('paneEmail').style.display = 'block'; authMsg('');
         $('authForms').style.display = 'block';
         showAuth();
     }
@@ -920,41 +916,60 @@ const authForgot = () => authRun(async () => {
     await window.fbApi.reset(e); authMsg('Password reset email sent. Check your inbox.');
 });
 /* Every account needs a number and a confirmed email before the games open. */
-let setupStep = null, setupError = '', againAt = 0, againTimer = 0;
+let setupStep = null, setupError = '', againAt = 0, againTimer = 0, linkTimer = 0;
 function setup(w) {
-    const step = !w.phone ? 'phone' : w.needCode ? 'code' : null;
+    const step = !w.phone ? 'phone' : w.needEmail ? 'link' : null;
     if (step === setupStep) return;
-    setupStep = step;
+    setupStep = step; clearInterval(linkTimer);
     if (!step) { $('authOverlay').style.display = 'none'; return; }
     document.querySelectorAll('.modal.open').forEach(m => closeDialog(m.id));
     $('authForms').style.display = $('paneSetup').style.display = 'block'; $('paneEmail').style.display = 'none';
-    $('setupPhoneForm').style.display = step === 'phone' ? '' : 'none'; $('setupCodeForm').style.display = $('codeAgain').style.display = step === 'code' ? '' : 'none';
+    $('setupPhoneForm').style.display = step === 'phone' ? '' : 'none'; $('linkDone').style.display = $('linkAgain').style.display = step === 'link' ? '' : 'none';
     $('setupTitle').textContent = step === 'phone' ? 'Add your M-Pesa number' : 'Check your email';
     $('setupText').textContent = step === 'phone' ? 'Your account needs one phone number. Deposits and withdrawals use it, and you can sign in with it.'
-        : 'We are sending a code to ' + w.email + '. Look in spam too.';
+        : 'Open the email we sent to ' + w.email + ' and tap the link in it. Then come back here. Look in spam too.';
     authMsg(setupError, true); setupError = '';
     showAuth();
-    if (step === 'code') { $('authCode').value = ''; setupSend(); }
+    if (step === 'link') { againTick(); linkTimer = setInterval(linkTick, 5000); linkStart(w.email); }
 }
 const setupPhoneGo = () => authRun(async () => {
     const phone = kePhone($('setupPhone').value); if (!phone) throw new Error('Enter your M-Pesa number, like 0712345678.');
     await api('/api/profile', { phone }); await afterSetup();
 });
-const setupSend = () => authRun(async () => {
-    const r = await api('/api/email/send', {});
-    if (r.done) return afterSetup();
-    againAt = Date.now() + r.waitMs; clearInterval(againTimer); againTimer = setInterval(againTick, 1000);
-    if (r.sent) authMsg('Code sent.');
+/* true once Firebase says the link was tapped; then the wallet is asked again and the games open */
+async function linkCheck() {
+    if (setupStep !== 'link' || !await window.fbApi.confirmed() || setupStep !== 'link') return false;
+    await afterSetup();
+    if (!setupStep) toast('Your account is ready.', 'success', 4000);
+    return !setupStep;
+}
+let linkBusy = false;
+async function linkTick() {     // notices the tap without a button
+    if (document.hidden || linkBusy) return;
+    linkBusy = true; try { await linkCheck(); } catch (e) {} linkBusy = false;
+}
+/* one email by itself; a reload does not send another */
+const linkStart = email => authRun(async () => {
+    if (await linkCheck()) return;
+    const last = (localStorage.getItem('link_sent') || '').split('|');
+    if (last[0] === email && Date.now() - Number(last[1]) < 3600000) return;
+    await linkEmail(email);
+}).then(againTick);
+async function linkEmail(email) {
+    await window.fbApi.sendLink();
+    localStorage.setItem('link_sent', email + '|' + Date.now());
+    againAt = Date.now() + 60000; clearInterval(againTimer); againTimer = setInterval(againTick, 1000);
+    authMsg('Email sent.');
+}
+const linkSend = () => authRun(() => linkEmail(window.fbAuth.currentUser.email)).then(againTick);
+const linkGo = () => authRun(async () => {
+    if (!await linkCheck() && setupStep) throw new Error('Not confirmed yet. Open the newest email from us and tap the link.');
 }).then(againTick);
 function againTick() {
-    const s = Math.ceil((againAt - Date.now()) / 1000), b = $('codeAgain');
-    b.disabled = s > 0; b.textContent = s > 0 ? 'Send a new code in ' + s + 's' : 'Send a new code';
+    const s = Math.ceil((againAt - Date.now()) / 1000), b = $('linkAgain');
+    b.disabled = s > 0; b.textContent = s > 0 ? 'Send it again in ' + s + 's' : 'Send it again';
     if (s <= 0) clearInterval(againTimer);
 }
-const setupCodeGo = () => authRun(async () => {
-    await api('/api/email/confirm', { code: $('authCode').value }); await afterSetup();
-    if (!setupStep) toast('Your account is ready.', 'success', 4000);
-}).then(againTick);
 async function afterSetup() { await new Promise(r => setTimeout(r, 300)); await refreshWallet(); }
 
 let wallet = 0;
@@ -1978,7 +1993,7 @@ document.addEventListener('visibilitychange', () => {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, reload, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const app = initializeApp({
   apiKey: "AIzaSyC3EsZVnlWkZY85kE9wMnt-zC1qE7NcaEM",
   authDomain: "syntheticindexchart-cbc29.firebaseapp.com",
@@ -1990,6 +2005,16 @@ window.fbAuth = auth;
 window.fbApi = {
   email: (create, email, pass) => create ? createUserWithEmailAndPassword(auth, email, pass) : signInWithEmailAndPassword(auth, email, pass),
   reset: email => sendPasswordResetEmail(auth, email),
+  sendLink: async () => {
+    try { await sendEmailVerification(auth.currentUser, { url: location.origin + '/' }); }     // with a button back to this site
+    catch (e) { if (!/continue-uri/.test(e.code)) throw e; await sendEmailVerification(auth.currentUser); }
+  },
+  confirmed: async () => {
+    const u = auth.currentUser; if (!u) return false;
+    if (!u.emailVerified) await reload(u);
+    if (u.emailVerified) await u.getIdToken(true);     // the server reads this from a fresh token
+    return u.emailVerified;
+  },
   signOut: () => signOut(auth)
 };
 onAuthStateChanged(auth, u => window.onAuthChanged && window.onAuthChanged(u));
