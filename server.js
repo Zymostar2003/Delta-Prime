@@ -9,20 +9,19 @@ const LIVE = process.env.DARAJA_ENV === 'production';   // real M-Pesa money
 const refuse = msg => { console.error('Refusing to start: ' + msg); process.exit(1); };
 if (LIVE && TEST_MODE) refuse('set TEST_MODE=false with DARAJA_ENV=production.');
 if (!process.env.DATABASE_URL) refuse('set DATABASE_URL to your PostgreSQL connection string.');
-/* The browser has to be told the winning card, so a script can win every Lexicon round.
-   Real-money rounds therefore stay off unless the owner turns them on. */
+/* Lexicon is a game of chance. Real-money rounds stay off until the owner, licensed and ready, turns them on. */
 const LEXICON_PAID = !LIVE || process.env.LEXICON_REAL_MONEY === 'true';
 const ORIGIN = process.env.ALLOW_ORIGIN || '*';
 
 /* ---- game settings (money is stored in cents: KES 1 = 100) ---- */
 const FLOAT = Number(process.env.HOUSE_FLOAT_KES || 5000) * 100;
 const CFG = {
-  lexPayout: 1.9,
+  lexPayout: 1.9, cards: 10, winners: 5,   // 50% to win at 1.9x: 95% goes back to players on average
   minStake: 10 * 100,
   maxStake: Math.floor(FLOAT * 0.02),   // worst-case loss per round stays at 2% of the float
-  cards: 10, lexTimeMs: 8000, glitchMs: 1800, graceMs: 1500,
+  lexPickMs: 120000,
   startBalance: 1000 * 100, maxTopUp: 5000 * 100,
-  fastMs: 300, flagAfterRounds: 50, flagWinRate: 0.75,
+  flagAfterRounds: 50, flagWinRate: 0.75,
 };
 
 /* ---- memory only: rounds in play and rate limits ---- */
@@ -33,14 +32,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const kes = c => (c / 100).toFixed(2);
 
 /* ---- helpers ---- */
-const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rnd = n => crypto.randomInt(n);
-const randStr = n => Array.from({ length: n }, () => CHARS[rnd(CHARS.length)]).join('');
-function distort(base) {
-  const a = base.split(''), i = rnd(a.length); let c;
-  do { c = CHARS[rnd(CHARS.length)]; } while (c === a[i]);
-  a[i] = c; return a.join('');
-}
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const fail = (code, msg) => { throw new HttpError(code, msg); };
 function send(res, code, obj) {
@@ -337,35 +329,37 @@ const routes = {
     if (stake > CFG.maxStake) fail(400, 'Maximum stake is KES ' + CFG.maxStake / 100 + '.');
     if (stake > p.balance) fail(400, 'Insufficient balance.');
     const old = openRound.get(p.id); if (old) rounds.delete(old);   // an unplayed round is dropped, nothing charged
-    const target = randStr(8), win = rnd(CFG.cards), now = Date.now();
-    const cards = Array.from({ length: CFG.cards }, (_, i) => i === win ? target : distort(target));
-    const id = crypto.randomUUID();
-    rounds.set(id, { id, playerId: p.id, stake, win, liveAt: now + CFG.glitchMs,
-      expiresAt: now + CFG.glitchMs + CFG.lexTimeMs + CFG.graceMs, settled: false });
+    /* The winners are fixed here, before the pick. The player gets only the seal (a hash) now and the
+       proof after picking, so they can check that nothing was changed. Never send or log the proof earlier. */
+    const spots = Array.from({ length: CFG.cards }, (_, i) => i < CFG.winners ? '1' : '0');
+    for (let i = spots.length - 1; i > 0; i--) { const j = rnd(i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    const id = crypto.randomUUID(), layout = spots.join(''), now = Date.now();
+    const proof = id + ':' + layout + ':' + crypto.randomBytes(32).toString('hex'), seal = sha(proof);
+    rounds.set(id, { id, playerId: p.id, stake, layout, proof, seal, expiresAt: now + CFG.lexPickMs });
     openRound.set(p.id, id);
-    return { roundId: id, target, cards, pulseIndex: win, liveInMs: CFG.glitchMs, durationMs: CFG.lexTimeMs, payout: CFG.lexPayout };
+    return { roundId: id, seal, cards: CFG.cards, winners: CFG.winners, payout: CFG.lexPayout, stakeKES: kes(stake), pickWithinMs: CFG.lexPickMs };
   },
 
   'POST /api/lexicon/pick': async (req) => {
     const p = (await auth(req)), body = await readBody(req), r = rounds.get(body.roundId), now = Date.now();
-    if (!r || r.playerId !== p.id || r.settled) fail(400, 'Round not found.');
-    if (now < r.liveAt) fail(400, 'Round has not started yet.');
-    r.settled = true; rounds.delete(r.id); openRound.delete(p.id);
-    if (now > r.expiresAt) return { result: 'expired', chargedKES: '0.00', balanceKES: kes(p.balance) };  // no pick in time, no charge
+    if (!r || r.playerId !== p.id) fail(400, 'Round not found. Nothing was charged.');
     const idx = body.index;
     if (!Number.isInteger(idx) || idx < 0 || idx >= CFG.cards) fail(400, 'Invalid card.');
-    const won = idx === r.win, fast = now - r.liveAt < CFG.fastMs, prize = won ? Math.round(r.stake * CFG.lexPayout) : 0;
+    rounds.delete(r.id); openRound.delete(p.id);     // before any waiting, so a round is played once
+    if (now > r.expiresAt) return { result: 'expired', chargedKES: '0.00', balanceKES: kes(p.balance) };  // too late, no charge
+    const won = r.layout[idx] === '1', prize = won ? Math.round(r.stake * CFG.lexPayout) : 0;
     const balance = await db.tx(async c => {
       let bal = await db.post(c, p.id, 'stake', -r.stake, r.id);
       if (won) bal = await db.post(c, p.id, 'win', prize, r.id);
-      const s = (await c.query('UPDATE card77.players SET rounds = rounds + 1, wins = wins + $2, fast = fast + $3 WHERE id = $1 RETURNING rounds, wins, fast, flagged', [p.id, won ? 1 : 0, fast ? 1 : 0])).rows[0];
-      if (!s.flagged && s.rounds >= CFG.flagAfterRounds && (s.wins / s.rounds > CFG.flagWinRate || s.fast / s.rounds > 0.5)) {
+      await c.query('INSERT INTO card77.lexicon_rounds (id, player_id, stake, paid, pick, seal, proof, t) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [r.id, p.id, r.stake, prize, idx, r.seal, r.proof, now]);
+      const s = (await c.query('UPDATE card77.players SET rounds = rounds + 1, wins = wins + $2 WHERE id = $1 RETURNING rounds, wins, flagged', [p.id, won ? 1 : 0])).rows[0];
+      if (!s.flagged && s.rounds >= CFG.flagAfterRounds && s.wins / s.rounds > CFG.flagWinRate) {
         await c.query('UPDATE card77.players SET flagged = true WHERE id = $1', [p.id]);
         console.warn('FLAGGED player', p.id, JSON.stringify(s));   // withdrawals then wait for review
       }
       return bal;
     });
-    return { result: won ? 'win' : 'loss', correctIndex: r.win, chargedKES: kes(r.stake), paidKES: kes(prize), balanceKES: kes(balance) };
+    return { result: won ? 'win' : 'loss', layout: r.layout, proof: r.proof, chargedKES: kes(r.stake), paidKES: kes(prize), balanceKES: kes(balance) };
   },
 };
 

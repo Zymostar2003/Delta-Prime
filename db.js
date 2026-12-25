@@ -52,6 +52,17 @@ CREATE TABLE IF NOT EXISTS card77.withdrawals (
   created_at bigint NOT NULL,
   resolved_at bigint
 );
+CREATE TABLE IF NOT EXISTS card77.lexicon_rounds (
+  id text PRIMARY KEY,
+  player_id text NOT NULL REFERENCES card77.players(id),
+  stake bigint NOT NULL,
+  paid bigint NOT NULL,
+  pick integer NOT NULL,
+  seal text NOT NULL,
+  proof text NOT NULL,
+  t bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lexicon_rounds_player ON card77.lexicon_rounds (player_id, t);
 CREATE INDEX IF NOT EXISTS withdrawals_player ON card77.withdrawals (player_id);
 CREATE INDEX IF NOT EXISTS withdrawals_open ON card77.withdrawals (created_at) WHERE status IN ('pending', 'review');
 `;
