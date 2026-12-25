@@ -161,6 +161,16 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .gl-modes .active, .bp-tabs .active, .gl-tabs .active { background: #34373b; color: #fff; }
 .gl-bal { min-height: 40px; text-align: right; font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
 .gl-bal small { color: #a7adb3; font-weight: 600; font-size: .78rem; margin-left: 4px; }
+.gl-past { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.gl-more { position: relative; width: 44px; height: 26px; display: grid; place-items: center; border-radius: 13px; background: #2b2e31; color: #c9ced2; }
+.gl-more::after { content: ''; position: absolute; inset: -9px 0; }
+.gl-more:hover { background: #3a3d41; color: #fff; }
+.gl-more svg { width: 18px; height: 18px; }
+.gl-hist { position: absolute; inset: -4px 0 auto; z-index: 10; background: var(--g-box); border: 1px solid #3a3d41; border-radius: var(--r-l); padding: 6px 8px 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.7); }
+.gl-hist-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-weight: 600; }
+.gl-hist-head small { color: #a7adb3; font-weight: 500; margin-left: 4px; }
+.gl-hist-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 5px 4px; max-height: 40dvh; overflow-y: auto; padding: 4px 0; font-size: .86rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gl-hist p { color: #a7adb3; font-size: .8rem; margin-top: 6px; }
 .past { display: flex; gap: 14px; overflow: hidden; height: 24px; align-items: center; padding: 0 4px; -webkit-mask: linear-gradient(90deg, #000 88%, transparent); mask: linear-gradient(90deg, #000 88%, transparent); }
 .past span { flex: none; font-size: .88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .x-low { color: var(--low); } .x-mid { color: var(--mid); } .x-high { color: var(--high); }
@@ -451,7 +461,15 @@ body.in-glider .recent { display: none; }
                 <button type="button" class="gl-bal money" onclick="quickTx('deposit')" id="gBal" aria-label="Open wallet"></button>
                 <button type="button" class="gl-dep" onclick="quickTx('deposit')" id="gDep">Deposit</button>
             </div>
-            <div class="past" id="gPast" aria-label="Last rounds"></div>
+            <div class="gl-past">
+                <div class="past" id="gPast" aria-label="Last rounds"></div>
+                <button type="button" class="gl-more" id="gMore" onclick="gHistory(true)" aria-label="Show round history" aria-expanded="false" aria-controls="gHist"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
+                <div class="gl-hist" id="gHist" role="region" aria-label="Round history" hidden>
+                    <div class="gl-hist-head"><span>Round history <small id="gHistCount"></small></span><button type="button" class="gl-more" onclick="gHistory(false)" aria-label="Close round history"><svg class="icon"><use href="#i-x"/></svg></button></div>
+                    <div class="gl-hist-list" id="gHistList"></div>
+                    <p>Newest first. Every round is random, so past results do not show what comes next.</p>
+                </div>
+            </div>
             <div class="sky waiting" id="gSkyBox"><canvas id="gSky" aria-hidden="true"></canvas>
                 <div class="sky-text">
                     <div class="gl-wait"><svg aria-hidden="true"><use href="#i-delta"/></svg><b>Next flight</b><div class="gl-meter"><i id="gMeter"></i></div></div>
@@ -771,7 +789,7 @@ function closeDialog(id) {
     if (dialogOpener && dialogOpener.focus) dialogOpener.focus({ focusVisible: false });
 }
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { toggleMenu(false); closeInfoModal(); closeWalletModal(); }
+    if (e.key === 'Escape') { toggleMenu(false); closeInfoModal(); closeWalletModal(); gHistory(false); }
 });
 function toggleMenu(open) { open ? openDialog('menuOverlay') : closeDialog('menuOverlay'); }
 function openInfoModal() { openDialog('infoModal'); }
@@ -1283,7 +1301,8 @@ function gState(s) {
     $('gWatching').textContent = Math.max(1, s.watching);
     if (!gLoaded) { gLoaded = true; setTimeout(() => $('gLoad').classList.add('done'), 700); }
     if (!fresh) return gRows();
-    $('gPast').innerHTML = s.past.map(x => `<span class="${gColor(x)}">${Number(x).toFixed(2)}x</span>`).join('');
+    $('gPast').innerHTML = $('gHistList').innerHTML = s.past.map(x => `<span class="${gColor(x)}">${Number(x).toFixed(2)}x</span>`).join('');
+    $('gHistCount').textContent = s.past.length ? 'last ' + s.past.length : '';
     $('gSeal').textContent = s.seal;
     if (s.phase === 'crash') { gCrashT = performance.now(); $('gProof').textContent = s.proof; gCheck(s, before); }
     for (const b of gBox) {
@@ -1309,6 +1328,12 @@ async function gCheck(s, before) {
     const ok = await hex(s.proof) === sealed && crash === Math.round(s.crash * 100) && Number(s.proof.split(':')[0]) === s.n;
     $('gFair').textContent = ok ? '✓ Fair: the last proof matches its seal' : '✗ The last proof does not match its seal';
     if (!ok) toast('This round failed the fairness check. Please contact support.', 'error', 8000);
+}
+
+function gHistory(open) {
+    if ($('gHist').hidden === !open) return;
+    $('gHist').hidden = !open; $('gMore').setAttribute('aria-expanded', open);
+    (open ? $('gHist').querySelector('button') : $('gMore')).focus({ focusVisible: false });
 }
 
 /* ---------- betting ---------- */
