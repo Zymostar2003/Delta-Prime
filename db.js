@@ -21,17 +21,8 @@ CREATE TABLE IF NOT EXISTS card77.players (
 );
 /* a player can lock themselves out of deposits and money bets until this time */
 ALTER TABLE card77.players ADD COLUMN IF NOT EXISTS break_until bigint NOT NULL DEFAULT 0;
-/* the email address the player proved is theirs, and the last code we sent */
+/* the email address the player proved is theirs */
 ALTER TABLE card77.players ADD COLUMN IF NOT EXISTS email_ok text;
-CREATE TABLE IF NOT EXISTS card77.email_codes (
-  player_id text PRIMARY KEY REFERENCES card77.players(id),
-  email text NOT NULL,
-  hash text NOT NULL,
-  tries integer NOT NULL DEFAULT 0,
-  sent_at bigint NOT NULL,
-  day bigint NOT NULL,
-  sent integer NOT NULL DEFAULT 1
-);
 CREATE TABLE IF NOT EXISTS card77.ledger (
   id bigserial PRIMARY KEY,
   player_id text NOT NULL REFERENCES card77.players(id),
