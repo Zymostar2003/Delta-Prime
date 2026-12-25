@@ -1,0 +1,108 @@
+'use strict';
+/* PostgreSQL storage. Everything lives in the "card77" schema. Money is in cents, times are in ms. */
+const pg = require('pg');
+pg.types.setTypeParser(20, Number);   // bigint: safe, amounts stay far below 2^53
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: Number(process.env.DB_POOL_MAX || 10), connectionTimeoutMillis: 10000 });
+pool.on('error', e => console.error('Database connection lost:', e.message));   // the pool reconnects by itself
+
+const SCHEMA = `
+CREATE SCHEMA IF NOT EXISTS card77;
+CREATE TABLE IF NOT EXISTS card77.meta (key text PRIMARY KEY, value text NOT NULL);
+CREATE TABLE IF NOT EXISTS card77.players (
+  id text PRIMARY KEY,
+  balance bigint NOT NULL DEFAULT 0 CHECK (balance >= 0),
+  phone text UNIQUE,
+  contact text,
+  rounds integer NOT NULL DEFAULT 0,
+  wins integer NOT NULL DEFAULT 0,
+  fast integer NOT NULL DEFAULT 0,
+  flagged boolean NOT NULL DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS card77.ledger (
+  id bigserial PRIMARY KEY,
+  player_id text NOT NULL REFERENCES card77.players(id),
+  t bigint NOT NULL,
+  type text NOT NULL,
+  amount bigint NOT NULL,
+  balance bigint NOT NULL,
+  ref text
+);
+CREATE INDEX IF NOT EXISTS ledger_player ON card77.ledger (player_id, id);
+CREATE TABLE IF NOT EXISTS card77.deposits (
+  id text PRIMARY KEY,
+  player_id text NOT NULL REFERENCES card77.players(id),
+  amount bigint NOT NULL CHECK (amount > 0),
+  phone text NOT NULL,
+  status text NOT NULL,
+  receipt text UNIQUE,
+  result_desc text,
+  created_at bigint NOT NULL,
+  last_query bigint NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS deposits_player ON card77.deposits (player_id);
+CREATE INDEX IF NOT EXISTS deposits_pending ON card77.deposits (created_at) WHERE status = 'pending';
+CREATE TABLE IF NOT EXISTS card77.withdrawals (
+  id text PRIMARY KEY,
+  player_id text NOT NULL REFERENCES card77.players(id),
+  amount bigint NOT NULL CHECK (amount > 0),
+  phone text NOT NULL,
+  status text NOT NULL,
+  receipt text,
+  created_at bigint NOT NULL,
+  resolved_at bigint
+);
+CREATE TABLE IF NOT EXISTS card77.lexicon_rounds (
+  id text PRIMARY KEY,
+  player_id text NOT NULL REFERENCES card77.players(id),
+  stake bigint NOT NULL,
+  paid bigint NOT NULL,
+  pick integer NOT NULL,
+  seal text NOT NULL,
+  proof text NOT NULL,
+  t bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lexicon_rounds_player ON card77.lexicon_rounds (player_id, t);
+CREATE INDEX IF NOT EXISTS withdrawals_player ON card77.withdrawals (player_id);
+CREATE INDEX IF NOT EXISTS withdrawals_open ON card77.withdrawals (created_at) WHERE status IN ('pending', 'review');
+`;
+
+const query = (text, params) => pool.query(text, params);
+
+/* runs fn in one transaction: either all of its changes are saved or none are */
+async function tx(fn) {
+  const c = await pool.connect();
+  let broken;
+  try {
+    await c.query('BEGIN');
+    const out = await fn(c);
+    await c.query('COMMIT');
+    return out;
+  } catch (e) {
+    try { await c.query('ROLLBACK'); } catch (x) { broken = x; }
+    throw e;
+  } finally { c.release(broken); }
+}
+
+/* the lock stops two servers starting together from creating the tables twice */
+const init = () => tx(async c => {
+  await c.query('SELECT pg_advisory_xact_lock(770077)');
+  await c.query(SCHEMA);
+});
+
+/* stores the value the first time, then always returns the stored one */
+async function metaOnce(c, key, value) {
+  await c.query('INSERT INTO card77.meta (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING', [key, value]);
+  return (await c.query('SELECT value FROM card77.meta WHERE key = $1', [key])).rows[0].value;
+}
+
+/* wallet: every balance change goes through here and is a ledger entry. c must be inside tx(). */
+async function post(c, playerId, type, amount, ref) {
+  const r = await c.query('UPDATE card77.players SET balance = balance + $2 WHERE id = $1 AND balance + $2 >= 0 RETURNING balance', [playerId, amount]);
+  if (!r.rows.length) throw new Error('Insufficient balance.');
+  await c.query('INSERT INTO card77.ledger (player_id, t, type, amount, balance, ref) VALUES ($1, $2, $3, $4, $5, $6)',
+    [playerId, Date.now(), type, amount, r.rows[0].balance, ref || null]);
+  return r.rows[0].balance;
+}
+
+module.exports = { pool, query, tx, init, metaOnce, post };

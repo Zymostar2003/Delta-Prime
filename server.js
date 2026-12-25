@@ -1,52 +1,38 @@
 'use strict';
-/* card77 server v0.1: zero dependencies, TEST MONEY ONLY.
-   Data lives in a JSON file. Move the wallet to PostgreSQL before real M-Pesa money. */
+/* card77 server v0.2. Wallets, deposits and withdrawals are in PostgreSQL (db.js). Rounds in play are in memory. */
 const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path');
+const db = require('./db');
 
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const TEST_MODE = process.env.TEST_MODE !== 'false';
+const LIVE = process.env.DARAJA_ENV === 'production';   // real M-Pesa money
+const refuse = msg => { console.error('Refusing to start: ' + msg); process.exit(1); };
+if (LIVE && TEST_MODE) refuse('set TEST_MODE=false with DARAJA_ENV=production.');
+if (!process.env.DATABASE_URL) refuse('set DATABASE_URL to your PostgreSQL connection string.');
+/* Lexicon is a game of chance. Real-money rounds stay off until the owner, licensed and ready, turns them on. */
+const LEXICON_PAID = !LIVE || process.env.LEXICON_REAL_MONEY === 'true';
 const ORIGIN = process.env.ALLOW_ORIGIN || '*';
 
 /* ---- game settings (money is stored in cents: KES 1 = 100) ---- */
 const FLOAT = Number(process.env.HOUSE_FLOAT_KES || 5000) * 100;
 const CFG = {
-  lexPayout: 1.9,
+  lexPayout: 1.9, cards: 10, winners: 5,   // 50% to win at 1.9x: 95% goes back to players on average
   minStake: 10 * 100,
   maxStake: Math.floor(FLOAT * 0.02),   // worst-case loss per round stays at 2% of the float
-  cards: 10, lexTimeMs: 8000, glitchMs: 1800, graceMs: 1500,
+  lexPickMs: 120000,
   startBalance: 1000 * 100, maxTopUp: 5000 * 100,
-  fastMs: 300, flagAfterRounds: 50, flagWinRate: 0.75,
+  flagAfterRounds: 50, flagWinRate: 0.75,
 };
 
-/* ---- storage ---- */
-let db = { players: {}, tokens: {} };
-try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { /* first run */ }
-function save() {
-  fs.writeFileSync(DATA_FILE + '.tmp', JSON.stringify(db));
-  fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
-}
+/* ---- memory only: rounds in play and rate limits ---- */
 const rounds = new Map();     // roundId -> round (memory only)
 const openRound = new Map();  // playerId -> roundId
+const lastReq = new Map();    // playerId -> time of last request
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const kes = c => (c / 100).toFixed(2);
 
-/* ---- wallet: every change is a ledger entry ---- */
-function post(p, type, amount, ref) {
-  if (p.balance + amount < 0) throw new Error('Insufficient balance.');
-  p.balance += amount;
-  p.ledger.push({ t: Date.now(), type, amount, balance: p.balance, ref: ref || null });
-}
-
 /* ---- helpers ---- */
-const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rnd = n => crypto.randomInt(n);
-const randStr = n => Array.from({ length: n }, () => CHARS[rnd(CHARS.length)]).join('');
-function distort(base) {
-  const a = base.split(''), i = rnd(a.length); let c;
-  do { c = CHARS[rnd(CHARS.length)]; } while (c === a[i]);
-  a[i] = c; return a.join('');
-}
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const fail = (code, msg) => { throw new HttpError(code, msg); };
 function send(res, code, obj) {
@@ -92,19 +78,27 @@ async function verifyFirebaseToken(token) {
 }
 async function auth(req) {
   const payload = await verifyFirebaseToken((req.headers.authorization || '').replace('Bearer ', ''));
-  let p = db.players[payload.sub];
+  const id = payload.sub, now = Date.now();
+  if (now - (lastReq.get(id) || 0) < 250) fail(429, 'Too many requests.');
+  lastReq.set(id, now);
+  const contact = payload.email || payload.phone_number || null, tokPhone = normPhone(payload.phone_number);
+  let p = await getPlayer(id);
   if (!p) {
-    p = db.players[payload.sub] = { id: payload.sub, balance: 0, ledger: [], stats: { rounds: 0, wins: 0, fast: 0 }, flagged: false, phone: null };
-    if (TEST_MODE) post(p, 'test_credit', CFG.startBalance, 'welcome');
-    save();
+    await db.tx(async c => {
+      const made = await c.query('INSERT INTO card77.players (id, contact) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [id, contact]);
+      if (made.rowCount && TEST_MODE) await db.post(c, id, 'test_credit', CFG.startBalance, 'welcome');
+    });
+    p = await getPlayer(id);
   }
-  p.contact = payload.email || payload.phone_number || p.contact || null;
-  const tokPhone = normPhone(payload.phone_number);
-  if (!p.phone && tokPhone && !phoneTaken(p, tokPhone)) { p.phone = tokPhone; save(); }
-  const now = Date.now();
-  if (now - (p.lastReq || 0) < 250) fail(429, 'Too many requests.');
-  p.lastReq = now;
+  if (contact && contact !== p.contact) await db.query('UPDATE card77.players SET contact = $2 WHERE id = $1', [id, contact]);
+  if (!p.phone && tokPhone && await claimPhone(id, tokPhone)) p.phone = tokPhone;
   return p;
+}
+const getPlayer = async id => (await db.query('SELECT * FROM card77.players WHERE id = $1', [id])).rows[0];
+/* saves the number only if the player has none yet; false if another account has it */
+async function claimPhone(id, phone) {
+  try { await db.query('UPDATE card77.players SET phone = $2 WHERE id = $1 AND phone IS NULL', [id, phone]); return true; }
+  catch (e) { if (e.code === '23505') return false; throw e; }
 }
 
 /* ---- M-Pesa (Daraja STK Push) ---- */
@@ -117,11 +111,8 @@ const DARAJA = {
   publicUrl: (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/$/, ''),
 };
 let lastStk = null;   // last M-Pesa result, shown on /api/health to help testing (no secrets)
-const CALLBACK_SECRET = process.env.CALLBACK_SECRET || crypto.randomBytes(12).toString('hex');
+let CALLBACK_SECRET = process.env.CALLBACK_SECRET;   // if not set, start() makes one and keeps it in the database
 const DEP = { min: 10 * 100, max: 10000 * 100, pendingMs: 120000, queryAfterMs: Number(process.env.QUERY_AFTER_MS || 20000) };
-db.deposits = db.deposits || {}; db.receipts = db.receipts || {}; db.withdrawals = db.withdrawals || {};
-if (process.env.DARAJA_ENV === 'production' && TEST_MODE) { console.error('Refusing to start: set TEST_MODE=false with DARAJA_ENV=production.'); process.exit(1); }
-
 let tokenCache = { value: null, exp: 0 };
 const stamp = () => new Date(Date.now() + 3 * 3600 * 1000).toISOString().replace(/[-:T]/g, '').slice(0, 14);   // Nairobi time
 const stkPassword = ts => Buffer.from(DARAJA.shortcode + DARAJA.passkey + ts).toString('base64');
@@ -154,17 +145,44 @@ async function daraja(pathname, body) {
     console.error('Daraja network error:', e.message); fail(502, 'M-Pesa is unavailable. Try again shortly.');
   }
 }
-const hasPaidDeposit = p => Object.values(db.deposits).some(d => d.playerId === p.id && d.status === 'paid');
-const phoneTaken = (p, phone) => Object.values(db.players).some(o => o.id !== p.id && o.phone === phone);
 const localPhone = ph => ph ? '0' + ph.slice(3) : null;
-const pendingWithdrawals = p => Object.values(db.withdrawals).filter(w => w.playerId === p.id && (w.status === 'pending' || w.status === 'review'));
-function settleDeposit(dep, ok, receipt, desc) {
-  if (dep.status !== 'pending') return;                       // makes duplicate callbacks harmless
-  const p = db.players[dep.playerId];
-  if (ok && receipt && db.receipts[receipt]) dep.status = 'duplicate';
-  else if (ok) { post(p, 'deposit', dep.amount, receipt); db.receipts[receipt] = dep.id; dep.status = 'paid'; dep.receipt = receipt; }
-  else dep.status = 'failed';
-  dep.resultDesc = desc || null; save();
+const pendingWithdrawals = async (c, id) => (await c.query("SELECT count(*) AS n, coalesce(sum(amount), 0)::bigint AS total FROM card77.withdrawals WHERE player_id = $1 AND status IN ('pending', 'review')", [id])).rows[0];
+const lockDeposit = async (c, id) => (await c.query('SELECT * FROM card77.deposits WHERE id = $1 FOR UPDATE', [id])).rows[0];
+/* the row lock means a callback and a status check arriving together can only credit once */
+const settleDeposit = (id, ok, receipt, desc) => db.tx(async c => {
+  const dep = await lockDeposit(c, id);
+  /* duplicates are harmless; a confirmed payment still counts after an earlier "failed" */
+  if (!dep || (dep.status !== 'pending' && !(ok && dep.status === 'failed'))) return;
+  let status = 'failed';
+  if (ok) {
+    const used = await c.query('SELECT 1 FROM card77.deposits WHERE receipt = $1', [receipt]);
+    status = used.rows.length ? 'duplicate' : 'paid';
+    if (status === 'paid') await db.post(c, dep.player_id, 'deposit', dep.amount, receipt);
+  }
+  await c.query('UPDATE card77.deposits SET status = $2, receipt = $3, result_desc = $4 WHERE id = $1', [id, status, status === 'paid' ? receipt : null, desc || null]);
+});
+/* Only these codes mean the payment is over. Anything else (such as 4999, still processing) stays pending. */
+const STK_FAILED = new Set(['1', '1001', '1019', '1025', '1032', '1037', '2001', '9999']);
+async function queryDeposit(dep) {     // callback missing? ask Safaricom directly
+  const now = Date.now(), age = now - dep.created_at, ts = stamp();
+  if (dep.status !== 'pending' || age < DEP.queryAfterMs) return;
+  try {
+    const mine = await db.query('UPDATE card77.deposits SET last_query = $2 WHERE id = $1 AND last_query <= $3', [dep.id, now, now - Math.max(10000, Math.floor(age / 10))]);
+    if (!mine.rowCount) return;     // checked a moment ago
+    const j = await daraja('/mpesa/stkpushquery/v1/query', { BusinessShortCode: DARAJA.shortcode, Password: stkPassword(ts), Timestamp: ts, CheckoutRequestID: dep.id });
+    const code = String(j.ResultCode);
+    if (code === '0') await settleDeposit(dep.id, true, 'Q-' + dep.id, j.ResultDesc);
+    else if (STK_FAILED.has(code)) await settleDeposit(dep.id, false, null, j.ResultDesc);
+  } catch (e) { console.error('Deposit check failed, will retry:', dep.id, e.message); }
+}
+/* keeps checking for a day, even if the player closed the page */
+let sweeping = false;
+async function sweep() {
+  if (sweeping || missingSettings().length) return;
+  sweeping = true;
+  try { for (const d of (await db.query("SELECT * FROM card77.deposits WHERE status = 'pending' AND created_at > $1 ORDER BY created_at", [Date.now() - 86400000])).rows) await queryDeposit(d); }
+  catch (e) { console.error('Deposit sweep failed, will retry:', e.message); }
+  finally { sweeping = false; }
 }
 
 /* ---- withdrawals are requested by players and paid by the owner from the admin page ---- */
@@ -184,7 +202,7 @@ async function call(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'
 async function load(){const o=document.getElementById('o');o.textContent='';let d;try{d=await call('/api/admin/withdrawals');}catch(e){o.textContent='Wrong key or not enabled.';return;}
 if(!d.items.length)o.textContent='Nothing waiting.';
 d.items.forEach(w=>{const c=document.createElement('div');c.style.cssText='border:1px solid #25362b;border-radius:8px;padding:12px;margin:10px 0';
-c.textContent='KES '+w.amountKES+' to '+w.phone+(w.flagged?'  [FLAGGED - check first]':'');
+c.textContent=(w.test?'[TEST MONEY - do not pay] ':'')+'KES '+w.amountKES+' to '+w.phone+(w.flagged?'  [FLAGGED - check first]':'');
 const a=document.createElement('button'),r=document.createElement('button');a.textContent='Mark paid';r.textContent='Reject and refund';a.style.cssText=r.style.cssText='display:block;width:100%;padding:10px;margin-top:8px';
 a.onclick=async()=>{const x=prompt('M-Pesa receipt code you sent (optional)')||'';await call('/api/admin/withdrawals/resolve',{id:w.id,action:'paid',receipt:x});load();};
 r.onclick=async()=>{if(confirm('Refund this to the player wallet?')){await call('/api/admin/withdrawals/resolve',{id:w.id,action:'reject'});load();}};
@@ -197,16 +215,22 @@ const routes = {
 
   'GET /api/wallet': async (req) => {
     const p = (await auth(req));
-    const wd = pendingWithdrawals(p);
-    return { balanceKES: kes(p.balance), phone: localPhone(p.phone), withdrawPendingKES: wd.length ? kes(wd.reduce((a, w) => a + w.amount, 0)) : null, recent: p.ledger.slice(-20).reverse().map(e => ({ t: e.t, type: e.type, amountKES: kes(e.amount) })) };
+    const wd = await pendingWithdrawals(db, p.id);
+    const recent = (await db.query('SELECT t, type, amount FROM card77.ledger WHERE player_id = $1 ORDER BY id DESC LIMIT 20', [p.id])).rows;
+    return { balanceKES: kes(p.balance), phone: localPhone(p.phone), withdrawPendingKES: wd.n ? kes(wd.total) : null, recent: recent.map(e => ({ t: e.t, type: e.type, amountKES: kes(e.amount) })) };
   },
 
   'POST /api/profile': async (req) => {
     const p = await auth(req), phone = normPhone((await readBody(req)).phone);
     if (!phone) fail(400, 'Enter a valid Safaricom number, for example 0712345678.');
-    if (p.phone && p.phone !== phone && hasPaidDeposit(p)) fail(403, 'Your number is locked after your first deposit. Contact support to change it.');
-    if (phoneTaken(p, phone)) fail(409, 'That number is already registered to another account.');
-    p.phone = phone; save();
+    try {
+      await db.tx(async c => {
+        const cur = (await c.query('SELECT phone FROM card77.players WHERE id = $1 FOR UPDATE', [p.id])).rows[0];
+        if (cur.phone && cur.phone !== phone && (await c.query("SELECT 1 FROM card77.deposits WHERE player_id = $1 AND status = 'paid' LIMIT 1", [p.id])).rows.length)
+          fail(403, 'Your number is locked after your first deposit. Contact support to change it.');
+        await c.query('UPDATE card77.players SET phone = $2 WHERE id = $1', [p.id, phone]);
+      });
+    } catch (e) { if (e.code === '23505') fail(409, 'That number is already registered to another account.'); throw e; }
     return { phone: localPhone(phone) };
   },
 
@@ -214,28 +238,32 @@ const routes = {
     const p = await auth(req), amt = Math.round(Number((await readBody(req)).amountKES) * 100);
     if (!p.phone) fail(400, 'Make a deposit first so we know your M-Pesa number.');
     if (!Number.isFinite(amt) || amt % 100 !== 0 || amt < WD_MIN) fail(400, 'Minimum withdrawal is KES ' + WD_MIN / 100 + ', in whole shillings.');
-    if (amt > p.balance) fail(400, 'Insufficient balance.');
-    if (pendingWithdrawals(p).length >= 3) fail(429, 'You already have withdrawals being processed.');
-    const id = crypto.randomUUID();
-    post(p, 'withdraw_hold', -amt, id);
-    db.withdrawals[id] = { id, playerId: p.id, amount: amt, phone: p.phone, status: p.flagged ? 'review' : 'pending', createdAt: Date.now() };
-    save();
-    return { message: 'Your withdrawal of KES ' + kes(amt) + ' is being processed.', balanceKES: kes(p.balance), withdrawPendingKES: kes(pendingWithdrawals(p).reduce((a, w) => a + w.amount, 0)) };
+    const out = await db.tx(async c => {
+      const cur = (await c.query('SELECT * FROM card77.players WHERE id = $1 FOR UPDATE', [p.id])).rows[0];
+      if ((await pendingWithdrawals(c, p.id)).n >= 3) fail(429, 'You already have withdrawals being processed.');
+      const id = crypto.randomUUID(), balance = await db.post(c, p.id, 'withdraw_hold', -amt, id);
+      await c.query('INSERT INTO card77.withdrawals (id, player_id, amount, phone, status, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, p.id, amt, cur.phone, cur.flagged ? 'review' : 'pending', Date.now()]);
+      return { balance, pending: (await pendingWithdrawals(c, p.id)).total };
+    });
+    return { message: 'Your withdrawal of KES ' + kes(amt) + ' is being processed.', balanceKES: kes(out.balance), withdrawPendingKES: kes(out.pending) };
   },
 
   'GET /api/admin/withdrawals': async (req) => {
     if (!adminOk(req)) fail(404, 'Not found.');
-    return { items: Object.values(db.withdrawals).filter(w => w.status === 'pending' || w.status === 'review').sort((a, b) => a.createdAt - b.createdAt)
-      .map(w => ({ id: w.id, phone: localPhone(w.phone), amountKES: kes(w.amount), status: w.status, at: w.createdAt, flagged: !!(db.players[w.playerId] || {}).flagged })) };
+    const open = (await db.query("SELECT w.*, p.flagged FROM card77.withdrawals w JOIN card77.players p ON p.id = w.player_id WHERE w.status IN ('pending', 'review') ORDER BY w.created_at")).rows;
+    return { items: open.map(w => ({ id: w.id, phone: localPhone(w.phone), amountKES: kes(w.amount), status: w.status, at: w.created_at, test: !LIVE, flagged: w.flagged })) };
   },
   'POST /api/admin/withdrawals/resolve': async (req) => {
     if (!adminOk(req)) fail(404, 'Not found.');
-    const b = await readBody(req), w = db.withdrawals[b.id];
-    if (!w || (w.status !== 'pending' && w.status !== 'review')) fail(400, 'Withdrawal not found.');
-    if (b.action === 'paid') { w.status = 'paid'; w.receipt = String(b.receipt || '').slice(0, 40); }
-    else if (b.action === 'reject') { post(db.players[w.playerId], 'withdraw_refund', w.amount, w.id); w.status = 'rejected'; }
-    else fail(400, 'Unknown action.');
-    w.resolvedAt = Date.now(); save();
+    const b = await readBody(req);
+    if (b.action !== 'paid' && b.action !== 'reject') fail(400, 'Unknown action.');
+    await db.tx(async c => {
+      const w = (await c.query('SELECT * FROM card77.withdrawals WHERE id = $1 FOR UPDATE', [String(b.id)])).rows[0];
+      if (!w || (w.status !== 'pending' && w.status !== 'review')) fail(400, 'Withdrawal not found.');
+      if (b.action === 'reject') await db.post(c, w.player_id, 'withdraw_refund', w.amount, w.id);
+      await c.query('UPDATE card77.withdrawals SET status = $2, receipt = $3, resolved_at = $4 WHERE id = $1',
+        [w.id, b.action === 'paid' ? 'paid' : 'rejected', b.action === 'paid' ? String(b.receipt || '').slice(0, 40) : null, Date.now()]);
+    });
     return { ok: true };
   },
 
@@ -243,16 +271,15 @@ const routes = {
     if (!TEST_MODE) fail(403, 'Test top-ups are disabled.');
     const p = (await auth(req)), amt = Math.round(Number((await readBody(req)).amountKES) * 100);
     if (!Number.isFinite(amt) || amt <= 0 || amt > CFG.maxTopUp) fail(400, 'Enter an amount up to KES ' + CFG.maxTopUp / 100 + '.');
-    post(p, 'test_credit', amt, 'topup'); save();
-    return { balanceKES: kes(p.balance) };
+    return { balanceKES: kes(await db.tx(c => db.post(c, p.id, 'test_credit', amt, 'topup'))) };
   },
 
   'POST /api/deposit/start': async (req) => {
     const p = (await auth(req)), b = await readBody(req), phone = p.phone || normPhone(b.phoneNumber), amt = Math.round(Number(b.amountKES) * 100), now = Date.now();
     if (!phone) fail(400, 'Enter a valid Safaricom number, for example 0712345678.');
-    if (!p.phone) { if (phoneTaken(p, phone)) fail(409, 'That number is already registered to another account.'); p.phone = phone; }
     if (!Number.isFinite(amt) || amt % 100 !== 0 || amt < DEP.min || amt > DEP.max) fail(400, 'Deposit between KES ' + DEP.min / 100 + ' and KES ' + DEP.max / 100 + ', in whole shillings.');
-    if (Object.values(db.deposits).some(d => d.playerId === p.id && d.status === 'pending' && now - d.createdAt < DEP.pendingMs)) fail(429, 'Finish the M-Pesa prompt on your phone, or wait 2 minutes.');
+    if (!p.phone && !await claimPhone(p.id, phone)) fail(409, 'That number is already registered to another account.');
+    if ((await db.query("SELECT 1 FROM card77.deposits WHERE player_id = $1 AND status = 'pending' AND created_at > $2 LIMIT 1", [p.id, now - DEP.pendingMs])).rows.length) fail(429, 'Finish the M-Pesa prompt on your phone, or wait 2 minutes.');
     const ts = stamp();
     const j = await daraja('/mpesa/stkpush/v1/processrequest', {
       BusinessShortCode: DARAJA.shortcode, Password: stkPassword(ts), Timestamp: ts, TransactionType: DARAJA.txnType,
@@ -263,77 +290,81 @@ const routes = {
       lastStk = { at: new Date().toISOString(), stage: 'push', code: j.errorCode || j.ResponseCode, desc: j.errorMessage || j.ResponseDescription };
       fail(502, "Couldn't send the M-Pesa prompt. Check the number and try again.");
     }
-    db.deposits[j.CheckoutRequestID] = { id: j.CheckoutRequestID, playerId: p.id, amount: amt, phone, status: 'pending', createdAt: now };
-    save();
+    try { await db.query("INSERT INTO card77.deposits (id, player_id, amount, phone, status, created_at) VALUES ($1, $2, $3, $4, 'pending', $5)", [j.CheckoutRequestID, p.id, amt, phone, now]); }
+    catch (e) { console.error('DEPOSIT NOT SAVED, credit by hand if it was paid:', j.CheckoutRequestID, 'player', p.id, 'KES', kes(amt)); throw e; }
     return { depositId: j.CheckoutRequestID, message: 'Check your phone and enter your M-Pesa PIN.' };
   },
 
   'POST /api/deposit/status': async (req) => {
-    const p = (await auth(req)), dep = db.deposits[(await readBody(req)).depositId], now = Date.now();
-    if (!dep || dep.playerId !== p.id) fail(404, 'Deposit not found.');
-    if (dep.status === 'pending' && now - dep.createdAt > DEP.queryAfterMs && now - (dep.lastQuery || 0) > 10000) {
-      dep.lastQuery = now; const ts = stamp();     // callback missing? ask Safaricom directly
-      try {
-        const j = await daraja('/mpesa/stkpushquery/v1/query', { BusinessShortCode: DARAJA.shortcode, Password: stkPassword(ts), Timestamp: ts, CheckoutRequestID: dep.id });
-        if (j.ResultCode !== undefined) { const ok = String(j.ResultCode) === '0'; settleDeposit(dep, ok, ok ? 'Q-' + dep.id : null, j.ResultDesc); }
-      } catch (e) { /* still pending; try again later */ }
-    }
-    return { status: dep.status, reason: dep.resultDesc || null, balanceKES: kes(p.balance) };
+    const p = (await auth(req)), id = String((await readBody(req)).depositId);
+    const load = async () => (await db.query('SELECT * FROM card77.deposits WHERE id = $1 AND player_id = $2', [id, p.id])).rows[0];
+    let dep = await load();
+    if (!dep) fail(404, 'Deposit not found.');
+    if (dep.status === 'pending') { await queryDeposit(dep); dep = await load(); }
+    return { status: dep.status, reason: dep.result_desc || null, balanceKES: kes((await getPlayer(p.id)).balance) };
   },
 
-  ['POST /api/mpesa/callback/' + CALLBACK_SECRET]: async (req) => {
-    const cb = ((await readBody(req)).Body || {}).stkCallback || {}, dep = db.deposits[cb.CheckoutRequestID];
-    console.log('STK callback:', cb.CheckoutRequestID, 'code', cb.ResultCode, '-', cb.ResultDesc);
+  'POST /api/mpesa/callback': async (req) => {     // only reached with the secret in the address
+    const cb = ((await readBody(req)).Body || {}).stkCallback || {}, id = String(cb.CheckoutRequestID);
+    console.log('STK callback:', id, 'code', cb.ResultCode, '-', cb.ResultDesc);
     lastStk = { at: new Date().toISOString(), stage: 'callback', code: cb.ResultCode, desc: cb.ResultDesc };
-    if (dep && dep.status === 'pending') {
+    const dep = (await db.query('SELECT * FROM card77.deposits WHERE id = $1', [id])).rows[0];
+    if (!dep) console.error('Callback for an unknown deposit:', id);
+    else if (Number(cb.ResultCode) === 0) {
       const items = (cb.CallbackMetadata && cb.CallbackMetadata.Item) || [], get = n => (items.find(i => i.Name === n) || {}).Value;
-      if (Number(cb.ResultCode) === 0) {
-        const paid = Math.round(Number(get('Amount')) * 100), receipt = String(get('MpesaReceiptNumber') || '');
-        if (!receipt || paid !== dep.amount) { dep.status = 'review'; dep.resultDesc = 'Amount or receipt mismatch'; save(); console.error('Deposit needs manual review:', dep.id); }
-        else settleDeposit(dep, true, receipt, cb.ResultDesc);
-      } else settleDeposit(dep, false, null, cb.ResultDesc);
-    }
-    return { ResultCode: 0, ResultDesc: 'Accepted' };   // always acknowledge so Safaricom stops retrying
+      const paid = Math.round(Number(get('Amount')) * 100), receipt = String(get('MpesaReceiptNumber') || '');
+      if (receipt && paid === dep.amount) await settleDeposit(id, true, receipt, cb.ResultDesc);
+      else {
+        const held = await db.query("UPDATE card77.deposits SET status = 'review', result_desc = 'Amount or receipt mismatch' WHERE id = $1 AND status IN ('pending', 'failed')", [id]);
+        if (held.rowCount) console.error('Deposit needs manual review:', id);
+      }
+    } else await settleDeposit(id, false, null, cb.ResultDesc);
+    return { ResultCode: 0, ResultDesc: 'Accepted' };   // acknowledge so Safaricom stops retrying
   },
 
   'POST /api/lexicon/start': async (req) => {
+    if (!LEXICON_PAID) fail(403, 'Real-money Lexicon rounds are not available yet.');
     const p = (await auth(req)), stake = Math.round(Number((await readBody(req)).stakeKES) * 100);
     if (!Number.isFinite(stake) || stake < CFG.minStake) fail(400, 'Minimum stake is KES ' + CFG.minStake / 100 + '.');
     if (stake > CFG.maxStake) fail(400, 'Maximum stake is KES ' + CFG.maxStake / 100 + '.');
     if (stake > p.balance) fail(400, 'Insufficient balance.');
     const old = openRound.get(p.id); if (old) rounds.delete(old);   // an unplayed round is dropped, nothing charged
-    const target = randStr(8), win = rnd(CFG.cards), now = Date.now();
-    const cards = Array.from({ length: CFG.cards }, (_, i) => i === win ? target : distort(target));
-    const id = crypto.randomUUID();
-    rounds.set(id, { id, playerId: p.id, stake, win, liveAt: now + CFG.glitchMs,
-      expiresAt: now + CFG.glitchMs + CFG.lexTimeMs + CFG.graceMs, settled: false });
+    /* The winners are fixed here, before the pick. The player gets only the seal (a hash) now and the
+       proof after picking, so they can check that nothing was changed. Never send or log the proof earlier. */
+    const spots = Array.from({ length: CFG.cards }, (_, i) => i < CFG.winners ? '1' : '0');
+    for (let i = spots.length - 1; i > 0; i--) { const j = rnd(i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    const id = crypto.randomUUID(), layout = spots.join(''), now = Date.now();
+    const proof = id + ':' + layout + ':' + crypto.randomBytes(32).toString('hex'), seal = sha(proof);
+    rounds.set(id, { id, playerId: p.id, stake, layout, proof, seal, expiresAt: now + CFG.lexPickMs });
     openRound.set(p.id, id);
-    return { roundId: id, target, cards, pulseIndex: win, liveInMs: CFG.glitchMs, durationMs: CFG.lexTimeMs, payout: CFG.lexPayout };
+    return { roundId: id, seal, cards: CFG.cards, winners: CFG.winners, payout: CFG.lexPayout, stakeKES: kes(stake), pickWithinMs: CFG.lexPickMs };
   },
 
   'POST /api/lexicon/pick': async (req) => {
     const p = (await auth(req)), body = await readBody(req), r = rounds.get(body.roundId), now = Date.now();
-    if (!r || r.playerId !== p.id || r.settled) fail(400, 'Round not found.');
-    if (now < r.liveAt) fail(400, 'Round has not started yet.');
-    r.settled = true; rounds.delete(r.id); openRound.delete(p.id);
-    if (now > r.expiresAt) return { result: 'expired', chargedKES: '0.00', balanceKES: kes(p.balance) };  // no pick in time, no charge
+    if (!r || r.playerId !== p.id) fail(400, 'Round not found. Nothing was charged.');
     const idx = body.index;
     if (!Number.isInteger(idx) || idx < 0 || idx >= CFG.cards) fail(400, 'Invalid card.');
-    if (r.stake > p.balance) fail(400, 'Insufficient balance.');
-    post(p, 'stake', -r.stake, r.id);
-    const won = idx === r.win;
-    if (won) post(p, 'win', Math.round(r.stake * CFG.lexPayout), r.id);
-    const s = p.stats; s.rounds++; if (won) s.wins++; if (now - r.liveAt < CFG.fastMs) s.fast++;
-    if (!p.flagged && s.rounds >= CFG.flagAfterRounds && (s.wins / s.rounds > CFG.flagWinRate || s.fast / s.rounds > 0.5)) {
-      p.flagged = true; console.warn('FLAGGED player', p.id, JSON.stringify(s));   // later: hold withdrawals for review
-    }
-    save();
-    return { result: won ? 'win' : 'loss', correctIndex: r.win, chargedKES: kes(r.stake), paidKES: kes(won ? Math.round(r.stake * CFG.lexPayout) : 0), balanceKES: kes(p.balance) };
+    rounds.delete(r.id); openRound.delete(p.id);     // before any waiting, so a round is played once
+    if (now > r.expiresAt) return { result: 'expired', chargedKES: '0.00', balanceKES: kes(p.balance) };  // too late, no charge
+    const won = r.layout[idx] === '1', prize = won ? Math.round(r.stake * CFG.lexPayout) : 0;
+    const balance = await db.tx(async c => {
+      let bal = await db.post(c, p.id, 'stake', -r.stake, r.id);
+      if (won) bal = await db.post(c, p.id, 'win', prize, r.id);
+      await c.query('INSERT INTO card77.lexicon_rounds (id, player_id, stake, paid, pick, seal, proof, t) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [r.id, p.id, r.stake, prize, idx, r.seal, r.proof, now]);
+      const s = (await c.query('UPDATE card77.players SET rounds = rounds + 1, wins = wins + $2 WHERE id = $1 RETURNING rounds, wins, flagged', [p.id, won ? 1 : 0])).rows[0];
+      if (!s.flagged && s.rounds >= CFG.flagAfterRounds && s.wins / s.rounds > CFG.flagWinRate) {
+        await c.query('UPDATE card77.players SET flagged = true WHERE id = $1', [p.id]);
+        console.warn('FLAGGED player', p.id, JSON.stringify(s));   // withdrawals then wait for review
+      }
+      return bal;
+    });
+    return { result: won ? 'win' : 'loss', layout: r.layout, proof: r.proof, chargedKES: kes(r.stake), paidKES: kes(prize), balanceKES: kes(balance) };
   },
 };
 
 /* ---- server ---- */
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   if (req.method === 'GET' && req.url === '/admin') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(ADMIN_HTML); }
   if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
@@ -342,10 +373,39 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(data);
     });
   }
-  const handler = routes[req.method + ' ' + req.url.split('?')[0]];
+  let route = req.method + ' ' + req.url.split('?')[0];
+  if (route === 'POST /api/mpesa/callback') route = '';     // the bare address, without the secret, does not exist
+  if (route === 'POST /api/mpesa/callback/' + CALLBACK_SECRET) route = 'POST /api/mpesa/callback';
+  const handler = routes[route];
   if (!handler) return send(res, 404, { error: 'Not found.' });
   try { send(res, 200, await handler(req)); }
-  catch (e) { send(res, e.code || 400, { error: e instanceof HttpError || e.message === 'Insufficient balance.' ? e.message : 'Server error.' }); if (!(e instanceof HttpError)) console.error(e); }
-}).listen(PORT, () => console.log('card77 server on :' + PORT + (TEST_MODE ? ' (TEST MODE)' : '') + (DARAJA.publicUrl ? '\nM-Pesa callback: ' + DARAJA.publicUrl + '/api/mpesa/callback/' + CALLBACK_SECRET : '')));
+  catch (e) {
+    const known = e instanceof HttpError, poor = e.message === 'Insufficient balance.';
+    if (!known && !poor) console.error(e);
+    send(res, known ? e.code : poor ? 400 : 500, { error: known || poor ? e.message : 'Server error.' });
+  }
+});
 
-setInterval(() => { const now = Date.now(); for (const [id, r] of rounds) if (now > r.expiresAt + 60000) { rounds.delete(id); openRound.delete(r.playerId); } }, 60000);
+async function start() {
+  await db.init();
+  /* test and real money never share a database */
+  const mode = LIVE ? 'live' : 'test';
+  await db.tx(async c => {
+    const stored = await db.metaOnce(c, 'mode', mode);
+    if (stored !== mode) throw new Error('this database holds ' + stored + ' money. Use a different DATABASE_URL for ' + mode + ' mode.');
+    /* kept, so callbacks already on their way still arrive after a restart */
+    if (!CALLBACK_SECRET) CALLBACK_SECRET = await db.metaOnce(c, 'callbackSecret', crypto.randomBytes(12).toString('hex'));
+  });
+  /* do not open with empty wallets while the old balances still sit in a file */
+  const old = process.env.DATA_FILE || path.join(__dirname, 'data.json');
+  if (fs.existsSync(old) && !(await db.query('SELECT 1 FROM card77.players LIMIT 1')).rows.length)
+    throw new Error('the database is empty but ' + old + ' exists. Run "node import-json.js ' + old + '", or move the file away to start fresh.');
+  setInterval(sweep, Number(process.env.SWEEP_MS || 30000));
+  setInterval(() => {
+    const now = Date.now();
+    for (const [id, r] of rounds) if (now > r.expiresAt + 60000) { rounds.delete(id); if (openRound.get(r.playerId) === id) openRound.delete(r.playerId); }
+    for (const [id, t] of lastReq) if (now - t > 60000) lastReq.delete(id);
+  }, 60000);
+  server.listen(PORT, () => console.log('card77 server on :' + PORT + (TEST_MODE ? ' (TEST MODE)' : '') + (DARAJA.publicUrl ? '\nM-Pesa callback: ' + DARAJA.publicUrl + '/api/mpesa/callback/' + CALLBACK_SECRET : '')));
+}
+start().catch(e => refuse(e.message || e.code));

@@ -2,606 +2,451 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Delta Prime | Cognitive Arena</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1511">
+<title>Delta Prime</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f3a2b'/%3E%3Cpath d='M16 7 26 25H6z' fill='none' stroke='%23f2c14b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
 <style>
-    :root {
-        --bg-main: #121417;
-        --bg-panel: #1a1d23;
-        --bg-card: #23262e;
-        --bg-elev: #2b2f39;
-        --primary: #3b82f6;
-        --primary-soft: rgba(59,130,246,.12);
-        --primary-glow: rgba(59,130,246,.45);
-        --success: #10b981;
-        --success-soft: rgba(16,185,129,.12);
-        --danger: #ef4444;
-        --danger-soft: rgba(239,68,68,.12);
-        --warning: #f59e0b;
-        --accent: #a78bfa;
-        --accent-soft: rgba(167,139,250,.12);
-        --accent-glow: rgba(167,139,250,.5);
-        --text-main: #f3f4f6;
-        --text-muted: #9aa1b2;
-        --border: #2f3441;
-        --radius: 14px;
-        --shadow: 0 20px 50px -12px rgba(0,0,0,.75);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; }
-    body {
-        font-family: 'Inter', sans-serif;
-        background:
-            radial-gradient(1200px 600px at 80% -10%, rgba(59,130,246,.08), transparent 60%),
-            radial-gradient(900px 500px at 10% 110%, rgba(167,139,250,.08), transparent 60%),
-            var(--bg-main);
-        color: var(--text-main);
-        display: flex; justify-content: center; align-items: center;
-        min-height: 100vh; padding: 12px; overflow: hidden;
-    }
-    body::before {
-        content: ""; position: fixed; inset: 0; pointer-events: none;
-        background-image: linear-gradient(rgba(120,140,200,.04) 1px, transparent 1px),
-                          linear-gradient(90deg, rgba(120,140,200,.04) 1px, transparent 1px);
-        background-size: 44px 44px;
-        mask-image: radial-gradient(circle at 50% 40%, #000 0%, transparent 75%);
-    }
-    .app-container {
-        width: 100%; max-width: 500px; height: 100vh; max-height: 860px;
-        background: linear-gradient(180deg, var(--bg-panel), #15181e);
-        border-radius: 22px; border: 1px solid var(--border);
-        display: flex; flex-direction: column; position: relative; overflow: hidden;
-        box-shadow: var(--shadow);
-    }
+/* ---------- tokens ---------- */
+:root {
+    color-scheme: dark;
+    --bg: #0a1511; --surface: #101f19; --raised: #182b23; --line: #274035;
+    --text: #f1f5ee; --text-muted: #9fb5a9;
+    --felt: #0f3a2b; --felt-edge: #1b5540;
+    --card: #f4efe1; --card-ink: #16261d; --card-back: #17694b;
+    --gold: #f2c14b; --gold-press: #dfab30; --gold-ink: #221a04;
+    --success: #5fd99a; --danger: #ff8a75; --accent: var(--gold);
+    --r-s: 8px; --r-m: 12px; --r-l: 18px;
+    --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'%3E%3Cpath d='M8 2.5 13 11H3z' fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
 
-    /* ---------- Mode switcher ---------- */
-    .mode-switch { display: flex; overflow-x: auto; scrollbar-width: none; background: rgba(0,0,0,.25); border-bottom: 1px solid var(--border); z-index: 12; }
-    .mode-switch::-webkit-scrollbar { display: none; }
-    .mode-btn {
-        flex: 1; padding: 15px 10px; background: transparent; border: none;
-        color: var(--text-muted); font-weight: 800; font-size: .75rem;
-        letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
-        border-bottom: 3px solid transparent; transition: color .2s, background .2s, border-color .2s;
-    }
-    .mode-btn:hover { color: var(--text-main); }
-    .mode-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-soft); }
-    .mode-btn.vault.active { color: var(--success); border-bottom-color: var(--success); background: var(--success-soft); }
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 400 1rem/1.5 var(--font); min-height: 100vh; min-height: 100dvh; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+fieldset { border: 0; min-width: 0; }
+svg { display: block; flex: none; }
+.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.money { font-variant-numeric: tabular-nums; }
+.cur { font-size: .72em; font-weight: 600; color: var(--text-muted); margin-right: 5px; }
 
-    /* ---------- Vault ---------- */
-    .mini-grid-wrap { display: flex; flex-direction: column; gap: 12px; align-items: center; flex: 1; justify-content: center; }
-    .vault-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 360px; }
-    .vault-card { aspect-ratio: 3/4; perspective: 600px; cursor: pointer; }
-    .vault-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .35s; }
-    .vault-card.flipped .vault-inner { transform: rotateY(180deg); }
-    .vault-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 1.35rem; font-weight: 800; }
-    .vault-front { background: linear-gradient(180deg, var(--bg-elev), var(--bg-card)); border: 2px solid var(--border); color: var(--text-muted); font-family: 'Inter', sans-serif; }
-    .vault-card:not(.flipped):not(.matched):hover .vault-front { border-color: var(--text-muted); }
-    .vault-back { transform: rotateY(180deg); background: var(--accent-soft); border: 2px solid var(--accent); color: var(--accent); }
-    .vault-card.matched { cursor: default; }
-    .vault-card.matched .vault-back { border-color: var(--success); color: var(--success); background: var(--success-soft); box-shadow: 0 0 18px rgba(16,185,129,.35); }
+/* ---------- buttons and fields ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--raised); font-weight: 600; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+.btn:hover:not(:disabled) { background: var(--line); }
+.btn:disabled { opacity: .55; }
+.btn-primary { width: 100%; min-height: 52px; background: var(--gold); border-color: var(--gold); color: var(--gold-ink); font-size: 1.06rem; font-weight: 700; }
+.btn-primary:hover:not(:disabled) { background: var(--gold-press); border-color: var(--gold-press); }
+.btn-primary:disabled { background: var(--raised); border-color: var(--line); color: var(--text-muted); opacity: 1; }
+.btn-quiet { background: none; }
+.btn-wide { width: 100%; }
+.link { color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; min-height: 40px; font-size: .92rem; }
+.link:hover { color: var(--text); }
+.field { display: block; }
+.field > span { display: block; font-size: .88rem; font-weight: 600; margin-bottom: 6px; }
+.field input { width: 100%; height: 48px; padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--bg); }
+.field input::placeholder { color: #71887c; }
+input:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; }
+input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; margin: 0; }
 
-    /* ---------- Header ---------- */
-    .header {
-        padding: 12px 18px; background: rgba(0,0,0,.18); border-bottom: 1px solid var(--border);
-        display: flex; justify-content: space-between; align-items: center; z-index: 10; gap: 10px;
-    }
-    .stat-item { display: flex; flex-direction: column; min-width: 70px; }
-    .stat-label { font-size: .62rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 3px; }
-    .stat-value { font-family: 'Inter', sans-serif; font-size: 1.15rem; font-weight: 700; }
-    .wallet-color { color: var(--success); cursor: pointer; transition: text-shadow .2s; }
-    .wallet-color:hover { text-shadow: 0 0 14px rgba(16,185,129,.6); }
-    .bet-color { color: var(--warning); }
-    .streak-pill {
-        font-family: 'Inter', sans-serif; font-size: .78rem; font-weight: 700;
-        padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
-        color: var(--text-muted); background: rgba(0,0,0,.2); white-space: nowrap;
-    }
-    .streak-pill.hot { color: var(--warning); border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.08); }
+/* ---------- top bar ---------- */
+.topbar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 14px; padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-stretch: 112%; font-size: 1.08rem; white-space: nowrap; }
+.brand svg { width: 28px; height: 28px; }
+.brand span { display: none; }
+.tabs { display: flex; gap: 20px; }
+.tabs button { height: 52px; padding: 0 2px; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; border-top: 2px solid transparent; }
+.tabs button:hover { color: var(--text); }
+.tabs button.active { color: var(--text); border-bottom-color: var(--gold); }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-s); color: var(--text-muted); }
+.icon-btn:hover { background: var(--raised); color: var(--text); }
+.wallet { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.balance { flex: 1; min-width: 0; text-align: left; line-height: 1.2; border-radius: var(--r-s); min-height: 44px; }
+.balance small { display: block; font-size: .78rem; color: var(--text-muted); }
+.balance b { font-size: 1.22rem; font-weight: 700; white-space: nowrap; }
+.wallet .btn { padding: 0 13px; font-size: .94rem; }
 
-    .icon-btn {
-        background: rgba(255,255,255,.04); border: 1px solid var(--border); color: var(--text-main);
-        width: 38px; height: 38px; border-radius: 10px; display: flex; justify-content: center; align-items: center;
-        cursor: pointer; transition: background .2s, border-color .2s, transform .15s;
-    }
-    .icon-btn:hover { background: var(--bg-card); border-color: var(--text-muted); }
-    .icon-btn:active { transform: scale(.92); }
-    .icon-btn svg { width: 20px; height: 20px; }
-    .icon-btn:focus-visible, .mode-btn:focus-visible, button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* ---------- game layout ---------- */
+.stage { width: 100%; max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.game-view { display: none; gap: 14px; }
+.game-view.active { display: grid; }
+.board { display: flex; flex-direction: column; min-width: 0; background: var(--felt); border: 1px solid var(--felt-edge); border-radius: var(--r-l); padding: 14px; }
+.panel { min-width: 0; }
+.facts { display: flex; justify-content: space-between; gap: 12px; }
+.facts div:last-child { text-align: right; }
+.facts dt { font-size: .8rem; color: #b5d0c2; }
+.facts dd { font-size: 1.12rem; font-weight: 700; line-height: 1.3; }
+.target { text-align: center; }
+.target-label { font-size: .8rem; color: #b5d0c2; }
+.target-word { font-size: 1.6rem; font-weight: 700; letter-spacing: .14em; margin-right: -.14em; line-height: 1.3; }
+.lex-status { text-align: center; font-weight: 600; margin: 10px 0 12px; min-height: 1.5em; text-wrap: balance; }
+.arena { position: relative; flex: 1; }
 
-    .main-area { flex: 1; display: flex; flex-direction: column; padding: 14px; position: relative; overflow-y: auto; }
-    .game-view { display: none; flex-direction: column; flex: 1; width: 100%; }
-    .game-view.active { display: flex; animation: viewIn .35s ease; }
-    @keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* ---------- playing cards ---------- */
+.lex-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.lex-card { position: relative; height: clamp(72px, 15dvh, 116px); border-radius: var(--r-s); border: 3px solid var(--card); background: var(--card-back) var(--lattice) center; color: #fff; font-size: 1.15rem; font-weight: 700; transition: transform .16s ease; }
+.lex-card .n { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 5px; border-radius: 15px; background: var(--card-back); }
+.lex-card:not(:disabled):hover { transform: translateY(-4px); }
+.lex-card:not(:disabled):active { transform: translateY(0); }
+.lex-grid.idle .lex-card { opacity: .62; }
+.lex-card.picked { outline: 3px solid var(--gold); outline-offset: 2px; }
+.lex-card.win, .lex-card.none { background: var(--card); color: var(--card-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: .84rem; line-height: 1.1; animation: turn .32s ease-out both; animation-delay: calc(var(--i) * 28ms); }
+.lex-card.win { color: #0c5c3d; }
+.lex-card.win svg { width: 26px; height: 26px; }
+.lex-card.none { background: #1c4a39; border-color: #2b6550; color: #c3d8cc; font-weight: 500; }
+@keyframes turn { from { transform: rotateY(90deg); } to { transform: none; } }
 
-    /* ---------- Lexicon ---------- */
-    .target-section { text-align: center; margin-bottom: 10px; }
-    .target-label { font-size: .72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
-    .target-word {
-        font-family: 'Roboto Mono', monospace; font-size: 1.7rem; font-weight: 700; color: #fff;
-        background: linear-gradient(180deg, var(--bg-elev), var(--bg-card));
-        padding: 10px 22px; border-radius: 12px; border: 1px solid var(--border);
-        display: inline-block; letter-spacing: 4px; position: relative;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.4);
-    }
+/* ---------- stake panel ---------- */
+.panel-body { display: grid; gap: 12px; }
+.stake-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; font-size: .9rem; }
+.stake-head label { font-weight: 600; }
+.stake-head span { color: var(--text-muted); }
+.stepper { display: grid; grid-template-columns: 52px 1fr 52px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); overflow: hidden; }
+.stepper button { height: 48px; display: grid; place-items: center; background: var(--raised); }
+.stepper button:hover:not(:disabled) { background: var(--line); }
+.stepper button:focus-visible, .stepper input:focus-visible { outline-offset: -2px; }
+.stepper input { min-width: 0; width: 100%; border: 0; background: none; text-align: center; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chips { display: flex; gap: 8px; margin-top: 8px; }
+.chips button { flex: 1; height: 40px; border-radius: var(--r-s); border: 1px solid var(--line); font-weight: 600; font-size: .94rem; color: var(--text-muted); }
+.chips button:hover:not(:disabled) { color: var(--text); background: var(--raised); }
+.chips button[aria-pressed=true] { color: var(--text); border-color: var(--gold); }
+#stakeSet:disabled { opacity: .5; }
+.terms { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-size: .9rem; line-height: 1.45; cursor: pointer; }
+.terms input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--gold); }
+.terms.missing { border-color: var(--danger); }
+.terms-ok .terms { display: none; }
+.lex-fair { font-size: .88rem; color: var(--text-muted); }
+.lex-fair summary { cursor: pointer; padding: 6px 0; text-align: center; border-radius: var(--r-s); }
+.lex-fair summary:hover { color: var(--text); }
+.lex-fair p { margin: 6px 0 10px; }
+.lex-fair code { display: block; font: .8rem/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; overflow-wrap: anywhere; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); padding: 8px 10px; margin: 4px 0 10px; }
+.hint { font-size: .9rem; color: var(--text-muted); }
 
-    .timer-bar-bg { width: 100%; height: 6px; background: rgba(0,0,0,.3); border-radius: 3px; margin-bottom: 4px; overflow: hidden; }
-    .timer-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #60a5fa); width: 100%; transition: width 1s linear, background .3s; border-radius: 3px; }
-    .timer-bar-fill.danger { background: linear-gradient(90deg, var(--danger), #f87171); }
-    .lexicon-time-text { text-align: right; font-family: 'Inter'; font-size: .95rem; font-weight: 800; color: var(--primary); margin-bottom: 10px; }
+/* ---------- memory game ---------- */
+.practice-only { display: none; }
+.practising .practice-only { display: block; }
+.practising .money-only { display: none; }
+.practising .arena { min-height: max(300px, 44dvh); margin-top: 10px; }
+.timer { height: 6px; border-radius: 3px; background: rgba(0,0,0,.35); overflow: hidden; margin-top: 10px; }
+.timer-bar-fill { height: 100%; width: 100%; background: var(--gold); transition: width 1s linear; }
+.timer-bar-fill.danger { background: var(--danger); }
+.timer-text { text-align: right; font-size: .88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.string-card { position: absolute; width: 102px; height: 46px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--card); color: var(--card-ink); font: 700 .86rem/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; cursor: pointer; user-select: none; -webkit-user-select: none; box-shadow: 0 2px 6px rgba(0,0,0,.35); grid-auto-flow: column; justify-content: center; }
+.string-card.highlight { background: var(--gold); box-shadow: 0 0 0 5px rgba(242,193,75,.4); z-index: 5; }
+.string-card.correct { background: var(--success); z-index: 6; }
+.string-card.wrong { background: var(--danger); z-index: 7; }
+.string-card.dimmed { opacity: .3; }
+.string-card.disabled { pointer-events: none; }
+.string-card.shake { animation: shake .35s ease; }
+.diff-char { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@keyframes shake { 25% { translate: -5px; } 50% { translate: 5px; } 75% { translate: -3px; } }
 
-    .arena {
-        flex: 1; min-height: 300px; border-radius: var(--radius);
-        border: 1px dashed rgba(139,149,173,.3);
-        background: rgba(0,0,0,.15);
-        position: relative; overflow: hidden;
-    }
-    .string-card {
-        position: absolute; width: 102px; height: 46px;
-        background: linear-gradient(180deg, var(--bg-elev), var(--bg-card));
-        border: 2px solid var(--border); border-radius: 10px;
-        display: flex; justify-content: center; align-items: center;
-        font-family: 'Roboto Mono', monospace; font-size: .82rem; font-weight: 700;
-        color: var(--text-muted); cursor: pointer; letter-spacing: 1px;
-        box-shadow: 0 6px 14px rgba(0,0,0,.35);
-        transition: border-color .2s, box-shadow .2s, background .2s, color .2s, opacity .3s, filter .3s;
-        z-index: 10; will-change: left, top;
-    }
-    .string-card:hover { border-color: var(--text-muted); color: var(--text-main); }
-    .string-card.highlight {
-        border-color: var(--primary); color: #fff;
-        box-shadow: 0 0 22px var(--primary-glow), inset 0 0 10px var(--primary-glow);
-        z-index: 20; background: rgba(59,130,246,.18);
-    }
-    .string-card.correct {
-        border-color: var(--success); background: var(--success-soft); color: var(--success);
-        box-shadow: 0 0 26px rgba(16,185,129,.55); z-index: 30;
-        animation: pop .35s cubic-bezier(.4,1.6,.6,1) forwards;
-    }
-    .string-card.wrong { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); box-shadow: 0 0 26px rgba(239,68,68,.55); z-index: 30; }
-    @keyframes pop { to { transform: scale(1.1); } }
-    .string-card.shake { animation: shake .4s ease; }
-    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-    .diff-char { background-color: var(--danger); color: #fff; border-radius: 4px; padding: 0 2px; margin: 0 1px; }
-    .string-card.dimmed { opacity: .25; filter: grayscale(100%); }
-    .string-card.disabled { pointer-events: none; }
+/* ---------- vault ---------- */
+.vault-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.vault-card { height: clamp(62px, 11.5dvh, 104px); perspective: 600px; cursor: pointer; }
+.vault-inner { position: relative; height: 100%; transform-style: preserve-3d; transition: transform .3s ease; }
+.vault-card.flipped .vault-inner, .vault-card.matched .vault-inner { transform: rotateY(180deg); }
+.vault-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--r-s); border: 3px solid var(--card); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.vault-front { background: var(--card-back) var(--lattice) center; }
+.vault-back { background: var(--card); color: var(--card-ink); font-size: 1.7rem; transform: rotateY(180deg); }
+.vault-card.matched .vault-back { background: #bfe8d0; border-color: #bfe8d0; color: #0c5c3d; }
+.vault-card.blank { cursor: default; opacity: .62; }
+.note { font-weight: 600; text-align: center; min-height: 1.5em; }
+.note.win { color: var(--success); }
+.note.lose { color: var(--danger); }
 
-    .countdown-overlay {
-        position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-        background: rgba(26,29,35,.92); border: 2px solid var(--primary); border-radius: 16px;
-        padding: 20px 44px; text-align: center; z-index: 80;
-        box-shadow: 0 12px 44px rgba(0,0,0,.8); display: none;
-        backdrop-filter: blur(4px);
-    }
-    .countdown-overlay h3 { margin-bottom: 6px; font-size: 1.1rem; }
-    .countdown-overlay p { color: var(--primary); font-size: 2.1rem; font-weight: 800; font-family: 'Inter'; }
+/* ---------- recent rounds ---------- */
+.recent { margin-top: 22px; }
+.recent h2 { font-size: 1rem; margin-bottom: 4px; }
+#historyFeed:empty::before { content: 'Your rounds from this visit will show here.'; color: var(--text-muted); font-size: .92rem; }
+.history-item { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .94rem; font-variant-numeric: tabular-nums; }
+.h-detail { color: var(--text-muted); }
+.h-outcome { font-weight: 600; }
+.win .h-outcome { color: var(--success); }
+.loss .h-outcome { color: var(--text-muted); }
 
-    /* History feed */
-    .history-feed { display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; }
-    .history-feed::-webkit-scrollbar { width: 4px; }
-    .history-feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-    .history-item {
-        display: flex; justify-content: space-between; align-items: center;
-        font-family: 'Inter', sans-serif; font-size: .72rem; padding: 7px 10px;
-        border-radius: 8px; background: rgba(0,0,0,.2); border: 1px solid var(--border);
-        animation: slideIn .3s ease;
-    }
-    @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
-    .history-item .h-mode { font-weight: 700; }
-    .history-item.win { border-color: rgba(16,185,129,.4); }
-    .history-item.win .h-outcome { color: var(--success); }
-    .history-item.loss { border-color: rgba(239,68,68,.35); }
-    .history-item.loss .h-outcome { color: var(--danger); }
-    .history-item .h-detail { color: var(--text-muted); }
+/* ---------- dialogs ---------- */
+.modal { position: fixed; inset: 0; z-index: 200; display: none; align-items: flex-end; justify-content: center; background: rgba(3,9,6,.72); }
+.modal.open { display: flex; }
+.modal-content { width: 100%; max-width: 440px; max-height: 92dvh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l) var(--r-l) 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px)); animation: rise .22s ease-out; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.modal-head h2 { font-size: 1.3rem; }
+.modal-head .icon-btn { margin: -6px -10px -6px 0; }
+.prose h3 { font-size: 1.02rem; margin: 16px 0 4px; }
+.prose p { color: #c9d8cf; margin-bottom: 8px; }
+.prose + .btn { margin-top: 14px; }
+.wallet-balance-large { font-size: 2.1rem; font-weight: 800; font-stretch: 108%; line-height: 1.2; margin-bottom: 16px; }
+.segment { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--r-m); background: var(--bg); margin-bottom: 16px; }
+.segment button { min-height: 42px; border-radius: var(--r-s); font-weight: 600; color: var(--text-muted); }
+.segment button.active { background: var(--raised); color: var(--text); }
+.transaction-input { display: grid; gap: 12px; }
+.wallet-note { font-size: .92rem; color: var(--text-muted); }
+.account { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); margin-top: 18px; padding-top: 10px; }
+.account span { min-width: 0; overflow-wrap: anywhere; }
+.menu-overlay { position: fixed; inset: 0; z-index: 210; background: rgba(3,9,6,.72); visibility: hidden; opacity: 0; transition: opacity .2s, visibility .2s; }
+.menu-overlay.open { visibility: visible; opacity: 1; }
+.menu-drawer { position: absolute; inset: 0 0 0 auto; width: min(340px, 88vw); overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); padding: 10px 18px 24px; transform: translateX(100%); transition: transform .22s ease-out; }
+.menu-overlay.open .menu-drawer { transform: none; }
+.menu-drawer .modal-head { margin-bottom: 6px; }
+.menu-drawer .modal-head .icon-btn { margin-top: 0; margin-bottom: 0; }
+.menu-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; text-align: left; border-bottom: 1px solid var(--line); font-weight: 600; line-height: 1.3; }
+.menu-item small { display: block; font-size: .86rem; font-weight: 400; color: var(--text-muted); }
+.menu-item .icon { color: var(--gold); }
+.menu-item:hover span { text-decoration: underline; text-underline-offset: 3px; }
 
-    /* ---------- Drawer ---------- */
-    .menu-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); backdrop-filter: blur(4px); z-index: 200; display: none; opacity: 0; transition: opacity .3s; }
-    .menu-overlay.open { display: block; opacity: 1; }
-    .menu-drawer {
-        position: absolute; top: 0; left: 0; width: 85%; max-width: 320px; height: 100%;
-        background: var(--bg-panel); border-right: 1px solid var(--border);
-        transform: translateX(-100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
-        display: flex; flex-direction: column; box-shadow: 5px 0 30px rgba(0,0,0,.5);
-    }
-    .menu-overlay.open .menu-drawer { transform: translateX(0); }
-    .menu-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    .menu-title { font-size: 1.15rem; font-weight: 800; }
-    .close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 1.6rem; cursor: pointer; line-height: 1; }
-    .menu-body { padding: 20px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
-    .setup-desc { font-size: .84rem; color: var(--text-muted); line-height: 1.5; }
-    .btn-tutorial, .btn-demo {
-        padding: 12px; border-radius: 10px; font-size: .85rem; font-weight: 700; cursor: pointer;
-        display: flex; align-items: center; gap: 10px; justify-content: center; text-transform: uppercase; transition: filter .2s;
-    }
-    .btn-tutorial { background: rgba(245,158,11,.1); color: var(--warning); border: 1px solid var(--warning); }
-    .btn-demo { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary); }
-    .btn-tutorial:hover, .btn-demo:hover { filter: brightness(1.2); }
-    .checkbox-container { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; background: var(--bg-card); padding: 15px; border-radius: 10px; border: 1px solid var(--border); }
-    .checkbox-container input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
-    .checkbox-container label { font-size: .8rem; color: var(--text-muted); line-height: 1.4; cursor: pointer; }
-    .input-group { display: flex; flex-direction: column; gap: 10px; }
-    .input-group > label { font-size: .85rem; color: var(--warning); font-weight: 700; }
+/* ---------- sign in ---------- */
+.auth-overlay { position: fixed; inset: 0; z-index: 350; display: grid; grid-template-rows: auto 1fr; background: var(--bg); overflow-y: auto; }
+.auth-side { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--felt); padding: 26px 20px 22px; }
+.fan { position: relative; width: 150px; height: 88px; }
+.fan i { position: absolute; left: 47px; top: 4px; width: 56px; height: 80px; border-radius: 7px; border: 3px solid var(--card); background: var(--card-back) var(--lattice) center; transform-origin: 50% 130%; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+.fan i:nth-child(1) { transform: rotate(-20deg); }
+.fan i:nth-child(3) { transform: rotate(20deg); background: var(--card); display: grid; place-items: center; }
+.fan i svg { width: 30px; height: 30px; }
+.auth-brand { font-size: 1.7rem; font-weight: 800; font-stretch: 116%; margin-top: 12px; line-height: 1.2; }
+.auth-side p { color: #b5d0c2; text-align: center; }
+.auth-card { width: 100%; max-width: 420px; margin: 0 auto; padding: 22px 20px 32px; }
+.auth-card .segment { background: var(--surface); }
+.auth-card form { display: grid; gap: 14px; }
+.auth-card .signup-only { display: none; }
+.auth-card .signup .signup-only { display: block; }
+.auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.auth-note { text-align: center; min-height: 1.5em; margin-top: 10px; font-size: .94rem; }
 
-    input[type="number"] {
-        background: var(--bg-card); border: 2px solid var(--border); color: #fff;
-        font-size: 1.25rem; padding: 12px; border-radius: 10px; width: 100%;
-        text-align: center; font-family: 'Inter', sans-serif; outline: none; transition: border-color .2s, box-shadow .2s;
-    }
-    input[type="number"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(167,139,250,.15); }
+/* ---------- messages ---------- */
+.toast-stack { position: fixed; z-index: 400; top: calc(10px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px; display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+.toast { max-width: 400px; padding: 11px 16px; border-radius: var(--r-s); background: var(--card); color: var(--card-ink); font-size: .94rem; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 24px rgba(0,0,0,.45); animation: drop .2s ease-out; transition: opacity .3s; }
+.toast.error { background: #ffd9d0; color: #6a1505; }
+.toast.success { background: #c9f0d9; color: #0a4a30; }
+.toast.out { opacity: 0; }
+@keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
+.confetti { position: fixed; z-index: 390; width: 9px; height: 9px; pointer-events: none; clip-path: polygon(50% 0, 100% 100%, 0 100%); animation: fly 1.05s ease-out forwards; }
+@keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
 
-    .btn-primary {
-        background: linear-gradient(180deg, #4f8ef7, var(--primary)); color: #fff; border: none;
-        padding: 15px; font-size: .95rem; font-weight: 800; border-radius: 12px; cursor: pointer; width: 100%;
-        text-transform: uppercase; box-shadow: 0 6px 20px var(--primary-glow); transition: opacity .2s, transform .15s; letter-spacing: 1px;
-    }
-    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
-    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
-    .btn-primary:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+/* ---------- short phones ---------- */
+@media (max-height: 640px) and (max-width: 859px) {
+    .chips { display: none; }
+    .stage { padding-top: 10px; }
+    .board { padding: 10px 12px 12px; }
+    .lex-status { margin: 4px 0 8px; }
+    .lex-card { height: 72px; }
+    .practising .arena { min-height: 260px; }
+}
+@media (max-width: 374px) { .wallet .btn .icon { display: none; } }
 
-    /* ---------- Modals ---------- */
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.75); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 300; padding: 16px; }
-    .modal.open { display: flex; }
-    .modal-content { background: var(--bg-panel); padding: 25px; border-radius: 16px; width: 100%; max-width: 380px; border: 1px solid var(--border); transform: scale(.92); animation: modalPop .3s forwards; max-height: 85vh; overflow-y: auto; }
-    @keyframes modalPop { to { transform: scale(1); } }
-    .modal-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 12px; text-align: center; }
-    .info-modal-content { text-align: left; }
-    .info-modal-content h3 { color: var(--primary); margin: 14px 0 5px; font-size: 1.05rem; }
-    .info-modal-content p { color: var(--text-muted); font-size: .84rem; line-height: 1.55; margin-bottom: 8px; }
-    .btn-modal { background: var(--bg-card); color: #fff; border: 1px solid var(--border); padding: 12px; border-radius: 10px; font-size: .95rem; cursor: pointer; width: 100%; font-weight: 600; margin-top: 15px; transition: border-color .2s; }
-    .btn-modal:hover { border-color: var(--text-muted); }
-    .wallet-balance-large { text-align: center; font-family: 'Inter', sans-serif; font-size: 2.4rem; color: var(--success); margin-bottom: 18px; font-weight: 700; }
-    .wallet-actions { display: flex; gap: 10px; margin-bottom: 18px; }
-    .btn-action { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; font-size: .9rem; transition: filter .2s; }
-    .btn-action:hover { filter: brightness(1.15); }
-    .btn-deposit { background: var(--success); color: #fff; }
-    .btn-withdraw { background: var(--warning); color: #fff; }
-    .transaction-input { display: flex; gap: 10px; margin-bottom: 14px; }
-    .transaction-input input { flex: 1; font-size: 1rem; padding: 10px; background: var(--bg-card); border: 1px solid var(--border); color: #fff; border-radius: 8px; outline: none; }
-    .transaction-input button { padding: 0 20px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
-
-    /* ---------- Toasts ---------- */
-    .toast-stack { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 400; display: flex; flex-direction: column; gap: 8px; width: min(92%, 420px); pointer-events: none; }
-    .toast {
-        padding: 12px 16px; border-radius: 12px; font-size: .85rem; font-weight: 600;
-        background: rgba(26,29,35,.95); border: 1px solid var(--border);
-        box-shadow: 0 10px 30px rgba(0,0,0,.5); backdrop-filter: blur(6px);
-        animation: toastIn .3s ease; display: flex; align-items: center; gap: 10px;
-    }
-    .toast.out { animation: toastOut .3s ease forwards; }
-    @keyframes toastIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
-    @keyframes toastOut { to { opacity: 0; transform: translateY(-12px); } }
-    .toast.success { border-color: rgba(16,185,129,.5); color: #a7f3d0; }
-    .toast.error { border-color: rgba(239,68,68,.5); color: #fecaca; }
-    .toast.info { border-color: rgba(59,130,246,.5); color: #bfdbfe; }
-
-    /* Confetti burst */
-    .confetti { position: fixed; width: 8px; height: 8px; border-radius: 2px; z-index: 390; pointer-events: none; animation: confettiFly 1s ease-out forwards; }
-    @keyframes confettiFly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
-
-    @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-    }
-    @media (max-height: 700px) {
-        .arena { min-height: 240px; }
-    }
-
-    /* ===== v2 refinements ===== */
-    :root { --bg-main:#0b0e13; --bg-panel:#10151c; --bg-card:#18202a; --bg-elev:#212b37; --border:#273241; --gold:#e9b949; --gold-soft:rgba(233,185,73,.13); }
-    body { font-feature-settings: 'zero' 0, 'tnum' 1; font-variant-numeric: tabular-nums; }
-    .app-container { background: linear-gradient(180deg,#121821,#0d1117); border-radius: 26px; }
-    .mode-switch { background: transparent; padding: 8px 10px 0; align-items: center; gap: 4px; }
-    .mode-btn { text-transform: none; letter-spacing: .2px; font-size: .92rem; font-weight: 700; border-radius: 10px 10px 0 0; padding: 13px 14px; }
-    .header { background: transparent; padding: 14px 16px; gap: 12px; }
-    .wallet-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; font-family: inherit; color: var(--text-main); cursor: pointer;
-        background: linear-gradient(135deg, rgba(233,185,73,.18), rgba(233,185,73,.04)); border: 1px solid rgba(233,185,73,.38); border-radius: 14px; transition: border-color .2s, transform .15s; }
-    .wallet-card:hover { border-color: var(--gold); }
-    .wallet-card:active { transform: scale(.98); }
-    .wallet-icon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--gold-soft); color: var(--gold); }
-    .wallet-icon svg { width: 19px; height: 19px; }
-    .wallet-text { display: flex; flex-direction: column; min-width: 0; }
-    .wallet-amount { font-size: 1.22rem; font-weight: 800; color: var(--gold); white-space: nowrap; letter-spacing: -.2px; }
-    .cur { font-size: .72rem; font-weight: 700; color: var(--text-muted); margin-right: 5px; letter-spacing: .4px; }
-    .wallet-amount .cur { color: rgba(233,185,73,.75); }
-    .stat-label { text-transform: none; letter-spacing: .2px; font-size: .72rem; }
-    .stat-value { font-size: 1rem; font-weight: 700; white-space: nowrap; }
-    .bet-color { color: var(--text-main); }
-    .streak-pill { margin: 0 2px 6px auto; font-family: inherit; font-size: .74rem; font-weight: 600; }
-    .btn-primary { text-transform: none; letter-spacing: .2px; font-size: 1rem; border-radius: 14px; }
-    .btn-tutorial, .btn-demo { text-transform: none; }
-    .wallet-balance-large { font-weight: 800; color: var(--gold); font-size: 2.3rem; margin-bottom: 6px; }
-    .wallet-note { text-align: center; color: var(--text-muted); font-size: .78rem; margin-bottom: 16px; }
-    .btn-deposit { background: #16a34a; }
-    @media (max-width: 380px) { .wallet-amount { font-size: 1.05rem; } .wallet-card { padding: 8px 10px; gap: 8px; } }
-
-    /* ===== v3: flat trading-platform look (dark, red CTA) ===== */
-    :root { --bg-main:#0e0e0e; --bg-panel:#151717; --bg-card:#1d1f20; --bg-elev:#242728; --border:#323738;
-        --primary:#ff444f; --primary-soft:rgba(255,68,79,.12); --primary-glow:transparent;
-        --success:#4bb4b3; --success-soft:rgba(75,180,179,.14); --danger:#ec3f3f; --danger-soft:rgba(236,63,63,.14);
-        --warning:#ffad3a; --accent:#377cfc; --accent-soft:rgba(55,124,252,.14); --accent-glow:transparent;
-        --text-main:#fff; --text-muted:#999c9d; --radius:8px; --info:#377cfc; --shadow:0 8px 30px rgba(0,0,0,.5); }
-    body { background: var(--bg-main); }
-    body::before { display: none; }
-    .app-container { background: var(--bg-panel); border-radius: 12px; }
-    .mode-switch { padding: 0 8px; gap: 0; border-bottom: 1px solid var(--border); }
-    .mode-btn, .mode-btn.vault { border-radius: 0; font-weight: 600; font-size: .9rem; padding: 14px 16px; flex: 0 0 auto; border-bottom-width: 2px; }
-    .mode-btn.active, .mode-btn.vault.active { color: #fff; background: transparent; border-bottom-color: var(--primary); }
-    .header { padding: 12px 14px; border-bottom: 1px solid var(--border); }
-    .wallet-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; }
-    .wallet-card:hover { border-color: var(--text-muted); }
-    .wallet-icon { background: var(--primary-soft); color: var(--primary); border-radius: 8px; }
-    .wallet-amount { color: #fff; font-weight: 700; }
-    .wallet-amount .cur { color: var(--text-muted); }
-    .wallet-balance-large { color: #fff; }
-    .stat-label { color: var(--text-muted); }
-    .streak-pill { background: var(--bg-card); border-radius: 6px; }
-    .streak-pill.hot { color: var(--success); border-color: rgba(75,180,179,.5); background: var(--success-soft); }
-    .icon-btn { background: var(--bg-card); border-radius: 8px; }
-    .btn-primary { background: var(--primary); box-shadow: none; border-radius: 8px; font-weight: 700; font-size: .95rem; }
-    .btn-primary:hover:not(:disabled) { background: #e03c46; transform: none; }
-    .btn-primary:disabled { background: var(--bg-elev); color: var(--text-muted); opacity: 1; }
-    .btn-action { border-radius: 8px; font-weight: 700; }
-    .btn-deposit { background: var(--success); color: #0e0e0e; }
-    .btn-withdraw { background: transparent; color: #fff; border: 1px solid var(--border); }
-    .btn-modal, .btn-tutorial, .btn-demo { border-radius: 8px; }
-    .transaction-input button { background: var(--primary); border-radius: 8px; }
-    input[type="number"]:focus { border-color: var(--info); box-shadow: none; }
-    .target-word { background: var(--bg-card); box-shadow: none; border-radius: 8px; }
-    .arena { background: var(--bg-main); border: 1px solid var(--border); border-radius: 8px; }
-    .string-card { background: var(--bg-card); box-shadow: none; border-radius: 8px; }
-    .string-card.highlight { border-color: var(--info); background: rgba(55,124,252,.2); box-shadow: 0 0 0 3px rgba(55,124,252,.3); }
-    .string-card.correct { box-shadow: none; }
-    .string-card.wrong { box-shadow: none; }
-    .timer-bar-fill { background: var(--info); }
-    .timer-bar-fill.danger { background: var(--danger); }
-    .lexicon-time-text { color: var(--info); }
-    .countdown-overlay { border-color: var(--border); border-radius: 8px; }
-    .countdown-overlay p { color: #fff; }
-    .vault-front { background: var(--bg-card); border-radius: 8px; }
-    .vault-face { border-radius: 8px; }
-    .vault-card.matched .vault-back { box-shadow: none; }
-    .history-item { background: var(--bg-card); border-radius: 6px; }
-    .modal-content, .menu-drawer { border-radius: 12px; }
-    .menu-drawer { border-radius: 0; }
-    .info-modal-content h3 { color: #fff; }
-    .toast { border-radius: 8px; }
-    .toast.info { border-color: rgba(55,124,252,.5); color: #c7d9ff; }
-    @media (max-width: 520px) { body { padding: 0; } .app-container { border-radius: 0; max-height: none; border: none; } }
-
-    /* ===== v4: deposit / withdraw on the main screen ===== */
-    .header { flex-wrap: wrap; row-gap: 10px; }
-    .quick-actions { flex: 0 0 100%; display: flex; gap: 8px; }
-    .qa-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 10px; border-radius: 8px; font: 700 .9rem 'Inter', sans-serif; cursor: pointer; transition: filter .2s, transform .15s; }
-    .qa-btn svg { width: 16px; height: 16px; }
-    .qa-btn:active { transform: scale(.98); }
-    .qa-deposit { background: var(--success); color: #0e0e0e; border: 1px solid var(--success); }
-    .qa-withdraw { background: transparent; color: #fff; border: 1px solid var(--border); }
-    .qa-deposit:hover { filter: brightness(1.1); }
-    .qa-withdraw:hover { border-color: var(--text-muted); }
-    .main-area { padding: 12px 14px 14px; }
-    .arena { min-height: 220px; }
-
-    /* ===== v5: one-row header (balance + deposit + withdraw + menu) ===== */
-    .header { flex-wrap: nowrap; align-items: center; gap: 8px; padding: 10px 12px; }
-    .quick-actions { display: contents; }
-    .wallet-icon { display: none; }
-    .wallet-card { padding: 7px 12px; }
-    .wallet-amount { font-size: 1.12rem; }
-    .qa-btn { flex: 0 0 56px; flex-direction: column; gap: 2px; padding: 6px 2px; height: 46px; font-size: .64rem; font-weight: 600; line-height: 1; }
-    .qa-btn svg { width: 17px; height: 17px; }
-    .qa-deposit { background: var(--success-soft); color: var(--success); border-color: rgba(75,180,179,.45); }
-    .icon-btn { order: 5; flex: none; width: 40px; height: 46px; }
-    .mode-switch { gap: 0; }
-    .mode-btn, .mode-btn.vault { padding: 14px 12px; }
-    .stake-pill { margin-left: auto; display: flex; align-items: baseline; gap: 4px; font-size: .74rem; font-weight: 700; color: #fff; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; white-space: nowrap; margin-bottom: 6px; }
-    .stake-word { color: var(--text-muted); font-weight: 600; }
-    .stake-pill .cur { margin: 0; font-size: .66rem; }
-    .streak-pill { margin: 0 2px 6px 6px; }
-    @media (max-width: 370px) { .stake-word { display: none; } }
-
-    /* ===== v7: fit the visible screen (browser bars) so Start stays on screen ===== */
-    html, body { height: 100%; }
-    body { height: 100vh; height: 100dvh; min-height: 0; }
-    .app-container { height: 100%; max-height: 860px; }
-    @media (max-width: 520px) { .app-container { max-height: none; height: 100%; } }
-    .main-area { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); min-height: 0; }
-    .game-view { min-height: 0; }
-    .arena { min-height: 150px; }
-    #startBtn { flex: none; }
-
-    /* ===== v9: green theme ===== */
-    :root { --bg-main:#0a0f0c; --bg-panel:#0f1511; --bg-card:#161f19; --bg-elev:#1d2a21; --border:#25362b;
-        --primary:#00a651; --primary-soft:rgba(0,166,81,.15); --success:#2fd076; --success-soft:rgba(47,208,118,.14); }
-    .app-container { background: var(--bg-panel); }
-    .mode-btn.active, .mode-btn.vault.active { border-bottom-color: var(--primary); }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: #008f45; }
-    .qa-deposit { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .qa-deposit:hover { background: #008f45; filter: none; }
-    .btn-deposit { background: var(--primary); color: #fff; }
-    .wallet-icon { background: var(--primary-soft); color: var(--primary); }
-    .timer-bar-fill { background: var(--primary); }
-    .timer-bar-fill.danger { background: var(--danger); }
-    .lexicon-time-text { color: var(--success); }
-    input[type="number"]:focus { border-color: var(--primary); }
-    .checkbox-container input { accent-color: var(--primary); }
-    .toast.info { border-color: rgba(0,166,81,.5); color: #b8f0d2; }
-    .transaction-input { flex-wrap: wrap; }
-    .transaction-input input, .transaction-input button { flex: 1 1 100%; padding: 12px; }
-
-    /* ===== sign-in screen ===== */
-    .auth-overlay { position: fixed; inset: 0; z-index: 350; background: var(--bg-main); display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; }
-    .auth-card { width: 100%; max-width: 380px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; }
-    .auth-brand { font-size: 1.5rem; font-weight: 800; text-align: center; margin-bottom: 14px; }
-    .auth-note { text-align: center; color: var(--text-muted); font-size: .85rem; margin-top: 12px; min-height: 1em; }
-    .auth-tabs { display: flex; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
-    .auth-tabs button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-muted); padding: 10px; font: 600 .95rem 'Inter', sans-serif; cursor: pointer; }
-    .auth-tabs button.active { color: #fff; border-bottom-color: var(--primary); }
-    .auth-card input { width: 100%; margin-bottom: 10px; padding: 13px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; color: #fff; font: 1rem 'Inter', sans-serif; }
-    .auth-card input:focus { outline: none; border-color: var(--primary); }
-    .auth-card .btn-primary, .auth-card .btn-modal { width: 100%; margin-top: 4px; }
-    .auth-link { display: block; margin: 12px auto 0; background: none; border: none; color: var(--text-muted); font: .85rem 'Inter', sans-serif; text-decoration: underline; cursor: pointer; }
-    .auth-card button:disabled { opacity: .55; }
+/* ---------- tablets and desktop ---------- */
+@media (min-width: 560px) {
+    .modal { align-items: center; padding: 20px; }
+    .modal-content { border-radius: var(--r-l); padding: 24px; }
+}
+@media (min-width: 860px) {
+    .topbar { grid-template-columns: auto 1fr auto auto; gap: 0 28px; padding: 0 max(24px, calc((100vw - 1072px) / 2)); }
+    .brand span { display: inline; }
+    .tabs button { height: 68px; }
+    .brand, .tabs, .wallet, .topbar > .icon-btn { grid-row: 1; }
+    .wallet { grid-column: 3; border: 0; padding: 0; gap: 10px; }
+    .topbar > .icon-btn { grid-column: 4; margin-left: -14px; }
+    .balance { padding: 0 8px; text-align: right; }
+    .stage { padding: 28px 24px 48px; }
+    .game-view.active { grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
+    .board { padding: 24px; }
+    .facts dd { font-size: 1.35rem; }
+    .lex-status { font-size: 1.15rem; margin: 18px 0; }
+    .lex-grid { gap: 14px; }
+    .lex-card { height: clamp(120px, 23vh, 176px); border-width: 5px; border-radius: var(--r-m); font-size: 1.4rem; }
+    .lex-card .n { min-width: 40px; height: 40px; border-radius: 20px; }
+    .lex-card.win, .lex-card.none { font-size: 1rem; }
+    .lex-card.win svg { width: 38px; height: 38px; }
+    .practising .arena { min-height: 400px; }
+    .vault-grid { gap: 12px; }
+    .vault-card { height: clamp(88px, 14vh, 116px); }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px; }
+    .panel .stepper, .terms, .lex-fair code { background: var(--bg); }
+    .panel-body { gap: 16px; }
+    .recent { max-width: calc(100% - 354px); }
+    .auth-overlay { grid-template: 1fr / 1fr 1fr; }
+    .auth-card { align-self: center; }
+    .fan { scale: 2; margin-bottom: 60px; }
+    .auth-brand { font-size: 2.6rem; }
+    .toast-stack { top: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
 </style>
 </head>
 <body>
 
-<div class="app-container">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-delta" viewBox="0 0 24 24"><path d="M12 4 21 20H3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 15.5v-11M7 9l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V20"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.500"/></symbol>
+</svg>
 
-    <div class="mode-switch">
-        <button class="mode-btn active" id="modeLexicon" onclick="switchMode('lexicon')">Lexicon</button>
-        <button class="mode-btn vault" id="modeVault" onclick="switchMode('vault')">Vault</button>
+<header class="topbar">
+    <div class="brand" aria-label="Delta Prime"><svg style="color:var(--gold)" aria-hidden="true"><use href="#i-delta"/></svg><span>Delta Prime</span></div>
+    <nav class="tabs" aria-label="Games">
+        <button class="active" id="modeLexicon" aria-current="page" onclick="switchMode('lexicon')">Lexicon</button>
+        <button id="modeVault" onclick="switchMode('vault')">Vault</button>
+    </nav>
+    <button class="icon-btn" onclick="toggleMenu(true)" aria-label="Open menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+    <div class="wallet">
+        <button class="balance" onclick="quickTx('deposit')" aria-label="Open wallet"><small>Balance</small><b class="money"><span class="cur">KES</span><span id="walletDisplay">0.00</span></b></button>
+        <button class="btn" onclick="quickTx('deposit')"><svg class="icon"><use href="#i-in"/></svg>Deposit</button>
+        <button class="btn btn-quiet" onclick="quickTx('withdraw')"><svg class="icon"><use href="#i-out"/></svg><span id="qaWdLabel">Withdraw</span></button>
     </div>
+</header>
 
-    <div class="header">
-        <button class="wallet-card" onclick="openWalletModal()" aria-label="Open wallet">
-            <span class="wallet-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1"/></svg></span>
-            <span class="wallet-text"><span class="stat-label">Wallet balance</span><span class="wallet-amount"><span class="cur">KES</span><span id="walletDisplay">1,000.00</span></span></span>
-        </button>
-        <button class="icon-btn" onclick="toggleMenu(true)" aria-label="Open settings">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
-        </button>
-        <div class="quick-actions">
-            <button class="qa-btn qa-deposit" onclick="quickTx('deposit')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Deposit
-            </button>
-            <button class="qa-btn qa-withdraw" onclick="quickTx('withdraw')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span id="qaWdLabel">Withdraw</span>
-            </button>
-        </div>
-    </div>
+<main class="stage">
 
-    <div class="main-area">
-
-        <!-- ============ LEXICON ============ -->
-        <div class="game-view active" id="viewLexicon">
-            <div class="target-section">
-                <div class="target-label">Target String</div>
-                <div class="target-word" id="targetWordDisplay">XXXX</div>
+    <!-- Lexicon -->
+    <section class="game-view active" id="viewLexicon" aria-label="Lexicon">
+        <div class="board">
+            <dl class="facts money-only">
+                <div><dt>Winning cards</dt><dd id="oddsText">5 of 10</dd></div>
+                <div><dt>A win pays</dt><dd>1.9× stake</dd></div>
+            </dl>
+            <div class="practice-only">
+                <div class="target"><div class="target-label">Find this string</div><div class="target-word" id="targetWordDisplay"></div></div>
+                <div class="timer"><div class="timer-bar-fill" id="timerBarFill"></div></div>
+                <div class="timer-text" id="timerDisplay">--s</div>
             </div>
-            <div class="timer-bar-bg"><div class="timer-bar-fill" id="timerBarFill"></div></div>
-            <div class="lexicon-time-text" id="timerDisplay">--s</div>
+            <div class="lex-status money-only" id="lexStatus" role="status"></div>
             <div class="arena" id="arena"></div>
-            <div class="countdown-overlay" id="countdownOverlay">
-                <h3>Next Round In</h3>
-                <p id="countdownText">3</p>
-            </div>
-            <div style="margin-top:auto; padding-top:14px;">
-                <button class="btn-primary" id="startBtn" onclick="startAutoGame()" disabled>Start Auto-Play</button>
-            </div>
         </div>
+        <div class="panel"><div class="panel-body">
+            <fieldset class="money-only" id="stakeSet">
+                <div class="stake-head"><label for="betInput">Stake (KES)</label><span class="money">Win pays KES <span id="winAmount">19.00</span></span></div>
+                <div class="stepper">
+                    <button type="button" onclick="stepStake(-10)" aria-label="Lower stake by 10"><svg class="icon"><use href="#i-minus"/></svg></button>
+                    <input type="number" id="betInput" value="10" min="10" inputmode="decimal" oninput="showStake()">
+                    <button type="button" onclick="stepStake(10)" aria-label="Raise stake by 10"><svg class="icon"><use href="#i-plus"/></svg></button>
+                </div>
+                <div class="chips" id="chips" aria-label="Quick stakes"></div>
+            </fieldset>
+            <label class="terms money-only" id="termsBox"><input type="checkbox" id="termsCheckbox" onchange="saveTerms()"><span>I am 18 or older. I understand Lexicon is a game of chance and I can lose my stake.</span></label>
+            <p class="hint practice-only" id="practiceHint"></p>
+            <button class="btn btn-primary" id="startBtn" onclick="lexButton()">Play</button>
+            <details class="lex-fair money-only"><summary id="fairSummary">How do I know it's fair?</summary>
+                <p>The winning cards are fixed before you pick. You get a seal of them first and the proof afterwards. The SHA-256 of the proof must equal the seal. In the proof, 1 marks a winning card.</p>
+                Seal<code id="fairSeal">-</code>Proof<code id="fairProof">-</code></details>
+        </div></div>
+    </section>
 
-        <!-- ============ VAULT ============ -->
-        <div class="game-view" id="viewVault">
-            <div class="mini-grid-wrap" style="justify-content: flex-start; padding-top: 10px;">
-                <div class="wheel-info" style="display:flex; justify-content:space-between; width:100%; font-size:.76rem; color:var(--text-muted); margin-bottom:10px;">
-                    <div>Status: <span id="vaultStatus" style="color:var(--text-muted); font-weight:700;">Standby</span></div>
-                    <div>Time: <span id="vaultTimer" style="font-family:'Inter'; color:var(--accent); font-weight:700;">40s</span></div>
-                </div>
-                
-                <div class="vault-grid" id="vaultGrid"></div>
-                
-                <div class="wheel-result info" id="vaultResult" style="text-align:center; font-family:'Inter'; font-size:1rem; font-weight:700; min-height:26px; margin:15px 0 5px; letter-spacing:.5px;">Match all 8 pairs before time runs out.</div>
-                
-                <p class="wallet-note" style="margin:10px 0 0">Practice mode: Vault uses no money yet.</p>
-                
-                <div class="wheel-controls" style="display:flex; gap:10px; width:100%; margin-top:10px;">
-                    <button class="btn-primary" style="background:transparent; color:var(--text-main); border:2px solid var(--border);" onclick="vaultStartRound()">Start Round</button>
-                    <button class="btn-primary" style="background:transparent; color:var(--text-muted); border:2px solid var(--border);" onclick="vaultForfeit()">Forfeit</button>
-                </div>
-                
-                <div class="history-feed" id="historyFeed" style="width:100%; margin-top:20px;"></div>
-            </div>
+    <!-- Vault -->
+    <section class="game-view" id="viewVault" aria-label="Vault">
+        <div class="board">
+            <dl class="facts">
+                <div><dt>Round</dt><dd id="vaultStatus">Standby</dd></div>
+                <div><dt>Time left</dt><dd class="money" id="vaultTimer">40s</dd></div>
+            </dl>
+            <div class="vault-grid" id="vaultGrid"></div>
         </div>
+        <div class="panel"><div class="panel-body">
+            <div class="note info" id="vaultResult" role="status">Match all 8 pairs before time runs out.</div>
+            <button class="btn btn-primary" onclick="vaultStartRound()">Start Round</button>
+            <button class="btn btn-quiet btn-wide" onclick="vaultForfeit()">Forfeit</button>
+            <p class="hint">Vault is practice only. No money is used.</p>
+        </div></div>
+    </section>
 
-    </div>
-</div>
+    <section class="recent"><h2>Recent rounds</h2><div id="historyFeed"></div></section>
+</main>
 
-<div class="toast-stack" id="toastStack"></div>
+<div class="toast-stack" id="toastStack" role="status"></div>
 
-<!-- Drawer -->
+<!-- Menu -->
 <div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)">
-    <div class="menu-drawer" onclick="event.stopPropagation()">
-        <div class="menu-header">
-            <div class="menu-title">Game Settings</div>
-            <button class="close-btn" onclick="toggleMenu(false)" aria-label="Close">&times;</button>
-        </div>
-        <div class="menu-body">
-            <div class="setup-desc"><strong>Account:</strong> <span id="accountLabel">Not signed in</span><br>
-                <button class="btn-demo" style="margin-top:8px" onclick="window.fbApi && window.fbApi.signOut(); toggleMenu(false)">Sign out</button></div>
-            <div class="setup-desc">
-                <strong>Lexicon Matrix:</strong> memorize the target, track it through the glitch shuffle, click the exact match.<br><br>
-                <strong>Vault:</strong> Match all 8 pairs in the grid before the 40-second timer runs out.
-            </div>
-            <button class="btn-tutorial" onclick="startTutorial()">▶ Watch Tutorial</button>
-            <button class="btn-demo" onclick="startDemo()">▶ Play Demo (No Money)</button>
-            <label class="checkbox-container">
-                <input type="checkbox" id="termsCheckbox" onchange="toggleStartButton()">
-                <label for="termsCheckbox">I understand this game relies on visual tracking and memory.</label>
-            </label>
-            <div class="input-group">
-                <label>Stake per round (KES):</label>
-                <input type="number" id="betInput" value="10" min="1" placeholder="Bet Amount">
-            </div>
-            <div style="margin-top:auto; padding-top:20px;">
-                <button class="btn-primary" id="menuStartBtn" onclick="startAutoGame()" disabled>Start Auto-Play</button>
-            </div>
-        </div>
+    <div class="menu-drawer" role="dialog" aria-modal="true" aria-label="Menu" onclick="event.stopPropagation()">
+        <div class="modal-head"><h2>Menu</h2><button class="icon-btn close-btn" onclick="toggleMenu(false)" aria-label="Close menu"><svg class="icon"><use href="#i-x"/></svg></button></div>
+        <button class="menu-item" onclick="toggleMenu(false); openInfoModal()"><svg class="icon"><use href="#i-book"/></svg><span>How it works<small>Rules, odds and payouts</small></span></button>
+        <button class="menu-item" onclick="startDemo()"><svg class="icon"><use href="#i-play"/></svg><span>Memory game<small>Free practice, no money</small></span></button>
+        <button class="menu-item" onclick="startTutorial()"><svg class="icon"><use href="#i-eye"/></svg><span>Memory game tutorial<small>Learn it in one round</small></span></button>
+        <div class="account" style="border:0"><span class="hint" id="accountLabel">Not signed in</span><button class="btn btn-quiet" onclick="window.fbApi && window.fbApi.signOut(); toggleMenu(false)">Sign out</button></div>
     </div>
 </div>
 
-<!-- Info modal -->
-<div class="modal" id="infoModal">
-    <div class="modal-content info-modal-content">
-        <div class="modal-title" style="font-size:1.35rem;color:var(--primary);">How it works</div>
-        <h3>Lexicon Matrix</h3>
-        <p>Memorize the target string, watch the blue pulse mark a card, survive the glitch shuffle, then click the exact match within 8 seconds. A correct pick pays 1.9× your stake. A wrong pick loses the stake. If you don't pick, nothing is charged.</p>
-        <h3>Vault</h3>
-        <p>A 4×4 grid hides 8 symbol pairs. Flip two cards at a time and match all pairs within 40 seconds. Vault is practice-only for now, so no money is staked.</p>
-        <button class="btn-modal" onclick="closeInfoModal()">Close</button>
+<!-- How it works -->
+<div class="modal" id="infoModal" onclick="if (event.target === this) closeInfoModal()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+        <div class="modal-head"><h2 id="infoTitle">How it works</h2></div>
+        <div class="prose">
+            <h3>Lexicon</h3>
+            <p>A game of chance: 10 sealed cards, 5 of them winners. Pick one. A winner pays 1.9× your stake (KES 10 pays KES 19). Otherwise you lose the stake. If you don't pick within 2 minutes, nothing is charged.</p>
+            <p>On average, KES 95 of every KES 100 staked goes back to players, so the longer you play, the more you should expect to lose. No skill or pattern changes the odds. Only stake what you can afford to lose.</p>
+            <h3>Vault</h3>
+            <p>A 4×4 grid hides 8 pairs. Turn two cards at a time and match them all within 40 seconds. Practice only, no money is used.</p>
+            <h3>Memory game</h3>
+            <p>Free practice. Open it from the menu.</p>
+        </div>
+        <button class="btn btn-wide btn-modal" onclick="closeInfoModal()">Close</button>
     </div>
 </div>
 
-<!-- Wallet modal -->
-<div class="modal" id="walletModal">
-    <div class="modal-content">
-        <div class="modal-title" style="font-size:1.35rem;">My Wallet</div>
-        <div class="wallet-balance-large"><span class="cur" style="font-size:1rem">KES</span><span id="walletModalDisplay">1,000.00</span></div>
-        <p class="wallet-note">Deposit with M-Pesa STK Push. Withdrawals are coming soon.</p>
-        <div class="wallet-actions">
-            <button class="btn-action btn-deposit" onclick="showTx('deposit')">Deposit</button>
-            <button class="btn-action btn-withdraw" id="wdBtn" onclick="showTx('withdraw')">Withdraw</button>
+<!-- Wallet -->
+<div class="modal" id="walletModal" onclick="if (event.target === this) closeWalletModal()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="walletTitle">
+        <div class="modal-head"><h2 id="walletTitle">Wallet</h2><button class="icon-btn" onclick="closeWalletModal()" aria-label="Close wallet"><svg class="icon"><use href="#i-x"/></svg></button></div>
+        <div class="wallet-balance-large money"><span class="cur">KES</span><span id="walletModalDisplay">0.00</span></div>
+        <div class="segment">
+            <button id="depBtn" onclick="showTx('deposit')">Deposit</button>
+            <button id="wdBtn" onclick="showTx('withdraw')">Withdraw</button>
         </div>
         <div class="transaction-input" id="transactionArea"></div>
-        <p class="wallet-note" style="margin:6px 0 8px">Signed in as <span id="walletAccount"></span></p>
-        <button class="btn-modal" onclick="closeWalletModal()">Close</button>
-        <button class="btn-modal" style="margin-top:8px" onclick="window.fbApi.signOut(); closeWalletModal()">Sign out</button>
+        <div class="account"><span class="hint" id="walletAccount"></span><button class="link" onclick="window.fbApi.signOut(); closeWalletModal()">Sign out</button></div>
     </div>
 </div>
 
+<!-- Sign in -->
 <div id="authOverlay" class="auth-overlay">
-    <div class="auth-card">
+    <div class="auth-side">
+        <div class="fan" aria-hidden="true"><i></i><i></i><i><svg style="color:#0c5c3d"><use href="#i-delta"/></svg></i></div>
         <div class="auth-brand">Delta Prime</div>
+        <p>Pick a card. Check it was fair.</p>
+    </div>
+    <div class="auth-card">
         <p id="authLoading" class="auth-note">Checking sign-in...</p>
         <div id="authForms" style="display:none">
-            <div class="auth-tabs"><button id="tabEmail" class="active" onclick="authTab('email')">Email</button><button id="tabPhone" onclick="authTab('phone')">Phone</button></div>
+            <div class="segment"><button id="tabEmail" class="active" onclick="authTab('email')">Email</button><button id="tabPhone" onclick="authTab('phone')">Phone</button></div>
             <div id="paneEmail">
-                <input type="email" id="authEmail" placeholder="Email" autocomplete="email">
-                <input type="tel" id="authSignupPhone" placeholder="Your M-Pesa number, e.g. 0712345678" inputmode="tel" style="display:none">
-                <input type="password" id="authPass" placeholder="Password (min 6 characters)" autocomplete="current-password">
-                <input type="password" id="authPass2" placeholder="Confirm password" autocomplete="new-password" style="display:none">
-                <button class="btn-primary" id="authEmailBtn" onclick="authEmailGo()">Sign in</button>
-                <button class="auth-link" id="authModeLink" onclick="authToggleMode()">New here? Create an account</button>
-                <button class="auth-link" onclick="authForgot()">Forgot password?</button>
-            </div>
-            <div id="panePhone" style="display:none">
-                <input type="tel" id="authPhone" placeholder="Phone, e.g. 0712345678" inputmode="tel" autocomplete="tel">
-                <button class="btn-primary" onclick="authPhoneGo()">Send code</button>
-                <div id="authCodeBox" style="display:none">
-                    <input type="text" id="authCode" placeholder="6-digit code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-                    <button class="btn-primary" onclick="authCodeGo()">Verify and sign in</button>
+                <form onsubmit="event.preventDefault(); authEmailGo()" novalidate>
+                    <label class="field"><span>Email</span><input type="email" id="authEmail" autocomplete="email"></label>
+                    <label class="field signup-only"><span>M-Pesa number</span><input type="tel" id="authSignupPhone" placeholder="0712345678" inputmode="tel" autocomplete="tel"></label>
+                    <label class="field"><span>Password</span><input type="password" id="authPass" autocomplete="current-password"></label>
+                    <label class="field signup-only"><span>Confirm password</span><input type="password" id="authPass2" autocomplete="new-password"></label>
+                    <button class="btn btn-primary" id="authEmailBtn">Sign in</button>
+                </form>
+                <div class="auth-links">
+                    <button class="link" id="authModeLink" onclick="authToggleMode()">New here? Create an account</button>
+                    <button class="link" onclick="authForgot()">Forgot password?</button>
                 </div>
             </div>
-            <p id="authMsg" class="auth-note"></p>
+            <div id="panePhone" style="display:none">
+                <form onsubmit="event.preventDefault(); authPhoneGo()" novalidate>
+                    <label class="field"><span>Phone number</span><input type="tel" id="authPhone" placeholder="0712345678" inputmode="tel" autocomplete="tel"></label>
+                    <button class="btn btn-primary">Send code</button>
+                </form>
+                <form id="authCodeBox" style="display:none; margin-top:20px" onsubmit="event.preventDefault(); authCodeGo()" novalidate>
+                    <label class="field"><span>6-digit code</span><input type="text" id="authCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+                    <button class="btn btn-primary">Verify and sign in</button>
+                </form>
+            </div>
+            <p id="authMsg" class="auth-note" role="status"></p>
         </div>
         <div id="recaptcha-container"></div>
     </div>
@@ -614,9 +459,8 @@
    SHARED STATE, DOM & UTILITIES
    ============================================================ */
 const $ = id => document.getElementById(id);
-const walletEl = $('walletDisplay'), walletModalDisplay = $('walletModalDisplay'), betDisplay = $('betDisplay');
-const streakPill = $('streakPill');
-const LEX_PAYOUT = 1.9, VAULT_PAYOUT = 2.5, MIN_BET = 10;
+const walletEl = $('walletDisplay'), walletModalDisplay = $('walletModalDisplay');
+const MIN_BET = 10;
 const fmt = n => n.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const money = n => Math.round(n * 100) / 100;
 
@@ -626,7 +470,9 @@ async function api(path, body) {
     const u = window.fbAuth && window.fbAuth.currentUser;
     const headers = { 'Content-Type': 'application/json' };
     if (u) headers.Authorization = 'Bearer ' + await u.getIdToken();
-    const r = await fetch(API_BASE + path, { method: body === undefined ? 'GET' : 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    let r;
+    try { r = await fetch(API_BASE + path, { method: body === undefined ? 'GET' : 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    catch (e) { throw new Error('No connection.'); }
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { showAuth(); throw new Error('Please sign in.'); }
     if (!r.ok) throw new Error(j.error || 'Something went wrong.');
@@ -637,11 +483,11 @@ async function refreshWallet() { try { const w = await api('/api/wallet'); setWa
 function updateWithdrawBtns() {
     const p = !!withdrawPending;
     $('qaWdLabel').textContent = p ? 'Processing' : 'Withdraw';
-    $('wdBtn').textContent = p ? 'Withdrawal being processed' : 'Withdraw';
+    $('wdBtn').textContent = p ? 'Processing' : 'Withdraw';
 }
 
 /* ---------- Sign in (Firebase: email or phone) ---------- */
-function showAuth() { $('authOverlay').style.display = 'flex'; }
+function showAuth() { $('authOverlay').style.display = 'grid'; }
 window.onAuthChanged = function (user) {
     $('authLoading').style.display = 'none';
     if (user) {
@@ -649,7 +495,7 @@ window.onAuthChanged = function (user) {
         $('accountLabel').textContent = $('walletAccount').textContent = user.email || user.phoneNumber || 'Signed in';
         if (!window.signingUp) refreshWallet();
     } else {
-        if (isAutoPlay) stopAutoPlay();
+        lexReset();
         wallet = 0; savedPhone = null; withdrawPending = null; updateUI(); updateWithdrawBtns();
         $('accountLabel').textContent = 'Not signed in';
         $('authForms').style.display = 'block';
@@ -689,7 +535,8 @@ async function authRun(fn) {
 let signupMode = false;
 function authToggleMode() {
     signupMode = !signupMode;
-    $('authSignupPhone').style.display = $('authPass2').style.display = signupMode ? 'block' : 'none';
+    $('paneEmail').classList.toggle('signup', signupMode);
+    $('authPass').autocomplete = signupMode ? 'new-password' : 'current-password';
     $('authEmailBtn').textContent = signupMode ? 'Create account' : 'Sign in';
     $('authModeLink').textContent = signupMode ? 'Already have an account? Sign in' : 'New here? Create an account';
     authMsg('');
@@ -716,7 +563,7 @@ const authForgot = () => authRun(async () => {
 });
 const authPhoneGo = () => authRun(async () => {
     const n = kePhone($('authPhone').value); if (!n) throw new Error('Enter a Kenyan number, like 0712345678.');
-    await window.fbApi.phoneSend(n); $('authCodeBox').style.display = 'block'; authMsg('Code sent by SMS to ' + n + '.');
+    await window.fbApi.phoneSend(n); $('authCodeBox').style.display = 'grid'; authMsg('Code sent by SMS to ' + n + '.');
 });
 const authCodeGo = () => authRun(async () => {
     const code = $('authCode').value.trim(); if (!code) throw new Error('Type the code from the SMS.');
@@ -724,9 +571,7 @@ const authCodeGo = () => authRun(async () => {
 });
 
 let wallet = 0;
-let savedPhone = null, withdrawPending = null, practiceRound = false;
-let currentRoundId = null;
-let currentBet = 0;
+let savedPhone = null, withdrawPending = null;
 let winStreak = 0;
 
 const CHARSET_SAFE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -754,12 +599,13 @@ function toast(msg, type = 'info', ms = 2600) {
     el.className = 'toast ' + type;
     el.textContent = msg;
     $('toastStack').appendChild(el);
+    while ($('toastStack').children.length > 2) $('toastStack').firstChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, ms);
 }
 
 /* ---------- Confetti ---------- */
 function burst(x, y) {
-    const colors = ['#10b981', '#3b82f6', '#a78bfa', '#f59e0b', '#fff'];
+    const colors = ['#f2c14b', '#5fd99a', '#f4efe1', '#17694b'];
     for (let i = 0; i < 16; i++) {
         const p = document.createElement('div');
         p.className = 'confetti';
@@ -777,7 +623,7 @@ function pushHistory(mode, won, detail) {
     if (!feed) return;
     const item = document.createElement('div');
     item.className = 'history-item ' + (won ? 'win' : 'loss');
-    item.innerHTML = `<span class="h-mode">${mode}</span><span class="h-detail">${detail}</span><span class="h-outcome">${won ? 'WIN' : 'MISS'}</span>`;
+    item.innerHTML = `<span class="h-mode">${mode}</span><span class="h-detail">${detail}</span><span class="h-outcome">${won ? 'Win' : 'No win'}</span>`;
     feed.prepend(item);
     while (feed.children.length > 8) feed.lastChild.remove();
 }
@@ -785,28 +631,44 @@ function pushHistory(mode, won, detail) {
 /* ============================================================
    MENUS & MODALS
    ============================================================ */
-function toggleMenu(open) { $('menuOverlay').classList.toggle('open', open); }
-function openInfoModal() { $('infoModal').classList.add('open'); }
-function closeInfoModal() { $('infoModal').classList.remove('open'); }
-function openWalletModal() { updateUI(); refreshWallet(); $('walletModal').classList.add('open'); }
-function closeWalletModal() { $('walletModal').classList.remove('open'); $('transactionArea').innerHTML = ''; }
+let dialogOpener = null;      // focus goes back here when a dialog closes
+function openDialog(id) {
+    if (!$(id).classList.contains('open')) dialogOpener = document.activeElement;
+    $(id).classList.add('open');
+    const first = $(id).querySelector('button');
+    if (first) first.focus({ focusVisible: false });
+}
+function closeDialog(id) {
+    if (!$(id).classList.contains('open')) return;
+    $(id).classList.remove('open');
+    if (dialogOpener && dialogOpener.focus) dialogOpener.focus({ focusVisible: false });
+}
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { toggleMenu(false); closeInfoModal(); closeWalletModal(); }
+});
+function toggleMenu(open) { open ? openDialog('menuOverlay') : closeDialog('menuOverlay'); }
+function openInfoModal() { openDialog('infoModal'); }
+function closeInfoModal() { localStorage.setItem('seen_rules', '1'); closeDialog('infoModal'); }
+function openWalletModal() { updateUI(); refreshWallet(); openDialog('walletModal'); }
+function closeWalletModal() { closeDialog('walletModal'); $('transactionArea').innerHTML = ''; }
 
 let txType = null, pollTimer = null;
 function showTx(type) {
     txType = type;
     const area = $('transactionArea');
+    $('depBtn').classList.toggle('active', type === 'deposit'); $('wdBtn').classList.toggle('active', type === 'withdraw');
     if (type === 'withdraw') {
-        if (withdrawPending) { area.innerHTML = `<p class="wallet-note" style="margin:0">Your withdrawal of KES ${fmt(Number(withdrawPending))} is being processed.</p>`; return; }
-        if (!savedPhone) { area.innerHTML = '<p class="wallet-note" style="margin:0">Make a deposit first so we know your M-Pesa number.</p>'; return; }
-        area.innerHTML = `<p class="wallet-note" style="margin:0 0 4px">Paid to your M-Pesa number ${savedPhone}</p>
-            <input type="number" id="txAmount" placeholder="Amount in KES (min 50)" min="50">
-            <button id="txBtn" onclick="processTx()">Request withdrawal</button>`;
+        if (withdrawPending) { area.innerHTML = `<p class="wallet-note">Your withdrawal of KES ${fmt(Number(withdrawPending))} is being processed.</p>`; return; }
+        if (!savedPhone) { area.innerHTML = '<p class="wallet-note">Make a deposit first so we know your M-Pesa number.</p>'; return; }
+        area.innerHTML = `<p class="wallet-note">Paid to your M-Pesa number ${savedPhone}</p>
+            <label class="field"><span>Amount (KES)</span><input type="number" id="txAmount" placeholder="50 or more" min="50" inputmode="numeric"></label>
+            <button class="btn btn-primary" id="txBtn" onclick="processTx()">Request withdrawal</button>`;
         return;
     }
-    area.innerHTML = (savedPhone ? `<p class="wallet-note" style="margin:0 0 4px">The M-Pesa prompt goes to ${savedPhone}</p>`
-        : '<input type="tel" id="txPhone" inputmode="tel" placeholder="M-Pesa number, e.g. 0712345678">') +
-        `<input type="number" id="txAmount" placeholder="Amount in KES (min 10)" min="10">
-         <button id="txBtn" onclick="processTx()">Pay with M-Pesa</button>`;
+    area.innerHTML = (savedPhone ? `<p class="wallet-note">The M-Pesa prompt goes to ${savedPhone}</p>`
+        : '<label class="field"><span>M-Pesa number</span><input type="tel" id="txPhone" inputmode="tel" autocomplete="tel" placeholder="0712345678"></label>') +
+        `<label class="field"><span>Amount (KES)</span><input type="number" id="txAmount" placeholder="10 or more" min="10" inputmode="numeric"></label>
+         <button class="btn btn-primary" id="txBtn" onclick="processTx()">Pay with M-Pesa</button>`;
 }
 function quickTx(type) { openWalletModal(); showTx(type); }
 async function processTx() {
@@ -829,7 +691,7 @@ async function processTx() {
     try {
         const d = await api('/api/deposit/start', { phoneNumber: phone, amountKES: amount });
         toast(d.message, 'info', 5000);
-        $('transactionArea').innerHTML = '<p class="wallet-note" style="margin:0">Waiting for your M-Pesa PIN...</p>';
+        $('transactionArea').innerHTML = '<p class="wallet-note">Waiting for your M-Pesa PIN...</p>';
         pollDeposit(d.depositId);
     } catch (e) { toast(e.message, 'error', 4000); btn.disabled = false; btn.textContent = 'Pay with M-Pesa'; }
 }
@@ -862,23 +724,151 @@ function switchMode(mode) {
     Object.keys(views).forEach(k => {
         $(views[k]).classList.toggle('active', k === mode);
         $(btns[k]).classList.toggle('active', k === mode);
+        if (k === mode) $(btns[k]).setAttribute('aria-current', 'page'); else $(btns[k]).removeAttribute('aria-current');
     });
 
     vaultForfeit(true);
-    if (lexiconRunning) stopLexiconRound(false);
-
-    if (mode === 'lexicon') {
-        if (isAutoPlay) startNextAutoRound();
-    }
+    if (practising) lexReset();
 }
 
 /* ============================================================
-   LEXICON MATRIX
+   LEXICON: 10 sealed cards, a game of chance decided by the server
    ============================================================ */
-let missedRounds = 0;
-let isAutoPlay = false, isDemo = false, isTutorial = false;
+const arena = $('arena');
+let lexRound = null, lexBusy = false, lexToken = 0;   // lexToken cancels anything left over from an earlier round
+
+function saveTerms() {
+    const ok = $('termsCheckbox').checked;
+    document.body.classList.toggle('terms-ok', ok);
+    if (ok) $('termsBox').classList.remove('missing');
+    localStorage.setItem('lexicon_terms_v2', ok ? 'true' : 'false');
+}
+function lexStatus(t, color) { $('lexStatus').textContent = t; $('lexStatus').style.color = color || ''; }
+
+/* ---------- stake ---------- */
+let maxStake = null;          // set by the server
+function showStake() {
+    const v = parseFloat($('betInput').value);
+    $('winAmount').textContent = v > 0 ? fmt(money(v * 1.9)) : '0.00';
+    $('chips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.v) === v));
+}
+function setStake(v) { $('betInput').value = Math.max(MIN_BET, maxStake ? Math.min(maxStake, v) : v); showStake(); }
+function stepStake(d) { setStake((parseFloat($('betInput').value) || 0) + d); }
+function drawChips() {
+    $('chips').innerHTML = [10, 20, 50, 100].filter(v => !maxStake || v <= maxStake)
+        .map(v => `<button type="button" data-v="${v}" onclick="setStake(${v})">${v}</button>`).join('');
+    showStake();
+}
+
+/* back to standby, ready for a new round */
+function lexReset() {
+    lexToken++;
+    stopPractice();
+    lexRound = null; lexBusy = false;
+    $('viewLexicon').classList.remove('practising');
+    $('oddsText').textContent = '5 of 10';
+    $('startBtn').textContent = 'Play'; $('startBtn').disabled = false;
+    $('stakeSet').disabled = false;
+    lexStatus('Set your stake and press Play.');
+    $('fairSummary').textContent = "How do I know it's fair?";
+    $('fairSeal').textContent = $('fairProof').textContent = '-';
+    lexDeal(10, true);
+}
+function lexDeal(count, locked) {
+    arena.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'lex-grid' + (locked ? ' idle' : '');
+    for (let i = 0; i < count; i++) {
+        const b = document.createElement('button');
+        b.className = 'lex-card'; b.innerHTML = '<span class="n">' + (i + 1) + '</span>'; b.disabled = locked; b.style.setProperty('--i', i);
+        b.setAttribute('aria-label', 'Card ' + (i + 1));
+        b.addEventListener('click', () => lexPick(i));
+        grid.appendChild(b);
+    }
+    arena.appendChild(grid);
+}
+function lexButton() { if (practising) lexReset(); else lexPlay(); }
+
+async function lexPlay() {
+    if (lexBusy || lexRound) return;
+    if (!$('termsCheckbox').checked) {
+        $('termsBox').classList.add('missing'); $('termsCheckbox').focus();
+        return toast('Tick the box to confirm your age and the rules.', 'info', 4000);
+    }
+    const stake = parseFloat($('betInput').value);
+    if (isNaN(stake) || stake < MIN_BET) return toast('Minimum stake is KES ' + MIN_BET + '.', 'error');
+    if (maxStake && stake > maxStake) return toast('Maximum stake is KES ' + maxStake + '.', 'error');
+    if (wallet < stake) return toast('Your balance is below that stake. Deposit, or play the free memory game from the menu.', 'info', 5000);
+    lexReset();
+    const token = lexToken;
+    lexBusy = true; $('startBtn').disabled = true; $('stakeSet').disabled = true;
+    try {
+        const round = await api('/api/lexicon/start', { stakeKES: stake });
+        if (token !== lexToken) return;      // left the round: nothing was charged
+        lexRound = round;
+        $('oddsText').textContent = round.winners + ' of ' + round.cards;
+        $('fairSeal').textContent = round.seal;
+        $('startBtn').textContent = 'Pick a card';
+        lexStatus('Pick a card. A winner pays KES ' + fmt(money(stake * round.payout)) + '.');
+        lexDeal(round.cards, false);
+    } catch (e) {
+        if (token !== lexToken) return;
+        lexReset(); toast(e.message, 'error', 4000);
+    }
+    lexBusy = false;
+}
+
+async function lexPick(index) {
+    if (lexBusy || !lexRound) return;
+    const round = lexRound, token = lexToken, cards = [...arena.querySelectorAll('.lex-card')];
+    lexBusy = true;
+    cards.forEach(c => c.disabled = true);
+    cards[index].classList.add('picked');
+    let res;
+    try { res = await api('/api/lexicon/pick', { roundId: round.roundId, index }); }
+    catch (e) {
+        refreshWallet();       // the answer may have been lost on the way: show the true balance
+        toast(e.message + ' Check your balance.', 'error', 5000);
+        if (token === lexToken) lexReset();
+        return;
+    }
+    setWallet(res.balanceKES);
+    if (token !== lexToken) return;
+    lexRound = null; lexBusy = false;
+    $('startBtn').textContent = 'Play again'; $('startBtn').disabled = false; $('stakeSet').disabled = false;
+    if (res.result === 'expired') return lexStatus('Too late. Nothing was charged.');
+    const won = res.result === 'win';
+    cards.forEach((c, i) => {
+        const w = res.layout[i] === '1';
+        c.innerHTML = w ? '<svg aria-hidden="true"><use href="#i-delta"/></svg>Win' : 'No win'; c.classList.add(w ? 'win' : 'none');
+        c.setAttribute('aria-label', 'Card ' + (i + 1) + (w ? ', winner' : ', no win') + (i === index ? ', your pick' : ''));
+    });
+    lexStatus(won ? 'You won KES ' + res.paidKES + '.' : 'No win. You lost KES ' + res.chargedKES + '.', won ? 'var(--success)' : 'var(--danger)');
+    if (won) { const b = cards[index].getBoundingClientRect(); burst(b.left + b.width / 2, b.top + b.height / 2); }
+    pushHistory('Lexicon', won, 'KES ' + res.chargedKES);
+    $('fairProof').textContent = res.proof;
+    const fair = await lexVerify(round, res, index);
+    if (token !== lexToken) return;
+    $('fairSummary').textContent = fair === null ? 'This browser cannot check the seal. See the proof' : fair ? '✓ Fair: the proof matches the seal' : '✗ The proof does not match the seal';
+    if (fair === false) toast('This round failed the fairness check. Please contact support.', 'error', 8000);
+}
+/* checks in the browser that the winners revealed are the ones sealed before the pick */
+async function lexVerify(round, res, index) {
+    if (!window.crypto || !crypto.subtle) return null;
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(res.proof));
+    const hex = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+    const [id, layout] = res.proof.split(':');
+    return hex === round.seal && id === round.roundId && layout === res.layout
+        && layout.length === round.cards && layout.split('1').length - 1 === round.winners
+        && (layout[index] === '1') === (res.result === 'win');
+}
+
+/* ============================================================
+   MEMORY GAME: free practice, runs only in the browser
+   ============================================================ */
+let practising = false, isTutorial = false;
 let lexiconRunning = false;
-let timerInterval = null, countdownInterval = null, animationFrameId = null;
+let timerInterval = null, animationFrameId = null;
 let timeLeft = 8;
 const TOTAL_TIME = 8;
 const CARD_COUNT = 10;
@@ -887,98 +877,42 @@ const CARD_W = 102, CARD_H = 46;
 let movingCards = [];
 let currentTarget = '';
 
-const arena = $('arena');
-
-function toggleStartButton() {
-    const checked = $('termsCheckbox').checked;
-    $('startBtn').disabled = !checked;
-    $('menuStartBtn').disabled = !checked;
-    localStorage.setItem('lexicon_terms', checked ? 'true' : 'false');
-}
-
-function startAutoGame() {
-    const betVal = parseFloat($('betInput').value);
-    if (isNaN(betVal) || betVal < MIN_BET) return toast('Minimum stake is KES ' + MIN_BET + '.', 'error');
-    currentBet = betVal;
-    isAutoPlay = true; isDemo = false; isTutorial = false; missedRounds = 0; practiceRound = false;
-    toggleMenu(false);
-    toast(`Auto-play started: KES ${fmt(betVal)} per round.`, 'success');
-    startNextAutoRound();
-}
-
-function stopAutoPlay(fullReset = true) {
-    isAutoPlay = false;
-    stopLexiconRound(false);
-    if (fullReset) {
-        $('targetWordDisplay').textContent = 'XXXX';
-        $('timerDisplay').textContent = '--s';
-        resetTimerBar();
-        $('startBtn').textContent = 'Start Auto-Play';
-        currentBet = 0;
-        updateUI();
-    }
-}
-
 function resetTimerBar() {
     const bar = $('timerBarFill');
     bar.style.width = '100%';
     bar.classList.remove('danger');
-    $('timerDisplay').style.color = 'var(--primary)';
+    $('timerDisplay').style.color = '';
 }
 
-async function startNextAutoRound() {
-    if (!isAutoPlay || activeMode !== 'lexicon') return;
-    if (wallet < currentBet) {
-        if (!practiceRound) toast('Balance is below your stake. Playing practice rounds with no money until you deposit.', 'info', 6000);
-        practiceRound = true;
-        stopLexiconRound(false);
-        startLexiconRound();
-        return;
-    }
-    practiceRound = false;
-    stopLexiconRound(false);
-    let round;
-    try { round = await api('/api/lexicon/start', { stakeKES: currentBet }); }
-    catch (e) { toast(e.message, 'error', 4000); stopAutoPlay(); return; }
-    if (!isAutoPlay || activeMode !== 'lexicon') return;
-    currentRoundId = round.roundId;
-    startLexiconRound(round);
-}
-
-function startDemo() {
-    isDemo = true; isAutoPlay = false; isTutorial = false;
-    currentBet = 0;
-    updateUI();
+function startPractice(tutorial) {
     toggleMenu(false);
-    stopLexiconRound(false);
+    switchMode('lexicon');
+    lexReset();                 // an unpicked money round is dropped, nothing charged
+    practising = true; isTutorial = tutorial;
+    $('viewLexicon').classList.add('practising');
+    $('startBtn').textContent = 'Stop practice';
     startLexiconRound();
-    toast('Demo mode — no money at stake.', 'info');
+    $('practiceHint').textContent = tutorial
+        ? 'Watch for the card that lights up gold. It carries the string shown at the top. Keep your eye on it through the shuffle, then tap it.'
+        : 'Free practice. Remember the string, follow its card through the shuffle, then tap it within 8 seconds.';
 }
-
-function startTutorial() {
-    isTutorial = true; isAutoPlay = false; isDemo = false;
-    currentBet = 0;
-    updateUI();
-    toggleMenu(false);
-    stopLexiconRound(false);
-    startLexiconRound();
-    toast('Tutorial: the pulsing card is the target — click it after the shuffle!', 'info', 4000);
-}
+const startDemo = () => startPractice(false);
+const startTutorial = () => startPractice(true);
 
 /* ---------- Lexicon Round lifecycle ---------- */
-function startLexiconRound(srv) {
+function startLexiconRound() {
+    const token = lexToken;
     lexiconRunning = false;
     arena.innerHTML = '';
     movingCards = [];
-    $('countdownOverlay').style.display = 'none';
     resetTimerBar();
 
-    currentTarget = srv ? srv.target : randStr(8);
+    currentTarget = randStr(8);
     $('targetWordDisplay').textContent = currentTarget;
 
     const arenaW = arena.clientWidth || 300;
     const arenaH = arena.clientHeight || 400;
-    const winningIdx = srv ? srv.pulseIndex : Math.floor(Math.random() * CARD_COUNT);
+    const winningIdx = Math.floor(Math.random() * CARD_COUNT);
 
     const pulseIdx = winningIdx; // the clue always marks the real match
 
@@ -991,7 +925,7 @@ function startLexiconRound(srv) {
             card.dataset.correct = 'true';
             card.dataset.original = currentTarget;
         } else {
-            const fake = srv ? srv.cards[i] : distort(currentTarget);
+            const fake = distort(currentTarget);
             card.textContent = fake;
             card.dataset.correct = 'false';
             card.dataset.original = fake;
@@ -1000,17 +934,20 @@ function startLexiconRound(srv) {
         const y = 8 + Math.random() * Math.max(1, arenaH - CARD_H - 16);
         card.style.left = x + 'px';
         card.style.top = y + 'px';
-        if (!isTutorial) card.addEventListener('click', () => checkAnswer(card));
+        card.addEventListener('click', () => checkAnswer(card));
         arena.appendChild(card);
         movingCards.push({ element: card, x, y, vx: 0, vy: 0 });
     }
 
     setTimeout(() => {
+        if (token !== lexToken) return;
         const clue = movingCards[pulseIdx].element;
         clue.classList.add('highlight');
         setTimeout(() => {
+            if (token !== lexToken) return;
             clue.classList.remove('highlight');
             glitchShuffle(() => {
+                if (token !== lexToken) return;
                 lexiconRunning = true;
                 startDrift();
                 startTimer();
@@ -1079,15 +1016,13 @@ function startTimer() {
     }, 1000);
 }
 
-function stopLexiconRound(showIdle = true) {
+function stopRound() {
     lexiconRunning = false;
     clearInterval(timerInterval);
-    clearInterval(countdownInterval);
     cancelAnimationFrame(animationFrameId);
-    timerInterval = countdownInterval = animationFrameId = null;
-    $('countdownOverlay').style.display = 'none';
-    if (showIdle) $('timerDisplay').textContent = '--s';
+    timerInterval = animationFrameId = null;
 }
+function stopPractice() { stopRound(); practising = isTutorial = false; }
 
 function highlightDifference(el, original, target) {
     if (original === target) return;
@@ -1100,41 +1035,25 @@ function highlightDifference(el, original, target) {
     el.innerHTML = html;
 }
 
-async function checkAnswer(clicked) {
-    if (!lexiconRunning && clicked !== null) return;
-    lexiconRunning = false;
-    stopLexiconRound(false);
+function checkAnswer(clicked) {
+    if (!lexiconRunning) return;
+    stopRound();
+    const token = lexToken;
 
     arena.querySelectorAll('.string-card').forEach(c => {
         c.classList.add('disabled');
         c.classList.remove('highlight');
     });
 
-    const madePick = clicked !== null;
-    const paid = isAutoPlay && !isDemo && madePick && !practiceRound;
-    let srv = null;
-    if (paid) {
-        try { srv = await api('/api/lexicon/pick', { roundId: currentRoundId, index: Number(clicked.dataset.idx) }); }
-        catch (e) { toast(e.message, 'error', 4000); stopAutoPlay(); return; }
-        setWallet(srv.balanceKES);
-    }
-
     let won = false;
-    if (clicked && (srv ? srv.result === 'win' : clicked.dataset.correct === 'true')) {
+    if (clicked && clicked.dataset.correct === 'true') {
         won = true;
         clicked.classList.add('correct');
-        if (paid) {
-            const winAmount = Number(srv.paidKES);
-            const r = clicked.getBoundingClientRect();
-            burst(r.left + r.width / 2, r.top + r.height / 2);
-            toast(`Round won! +KES ${fmt(winAmount)}`, 'success');
-        }
     } else if (clicked) {
         clicked.classList.add('wrong', 'shake');
         highlightDifference(clicked, clicked.dataset.original, currentTarget);
-        if (paid) toast(srv && srv.result === 'expired' ? 'Too late. Nothing was charged.' : 'Round lost.', 'error');
     } else {
-        toast('Time expired. No pick, so nothing was charged.', 'info');
+        toast('Time expired.', 'info');
     }
 
     arena.querySelectorAll('.string-card').forEach(c => {
@@ -1144,39 +1063,11 @@ async function checkAnswer(clicked) {
 
     winStreak = won ? winStreak + 1 : 0;
     updateUI();
-    if (madePick) pushHistory('LEX', won, paid ? 'KES ' + fmt(currentBet) : (isDemo ? 'demo' : 'free'));
-
-    if (isDemo || isTutorial) {
-        setTimeout(() => {
-            toast('Round complete — returning to standby.', 'info');
-            stopAutoPlay();
-        }, 2200);
-        return;
-    }
-
-    if (isAutoPlay) {
-        missedRounds = madePick ? 0 : missedRounds + 1;
-        if (missedRounds >= 2) {
-            toast('Auto-play paused: no pick in 2 rounds.', 'info');
-            setTimeout(() => stopAutoPlay(), 1500);
-            return;
-        }
-        setTimeout(() => {
-            if (!isAutoPlay) return;
-            $('countdownOverlay').style.display = 'block';
-            let count = 3;
-            $('countdownText').textContent = count;
-            clearInterval(countdownInterval);
-            countdownInterval = setInterval(() => {
-                count--;
-                $('countdownText').textContent = count;
-                if (count <= 0) {
-                    clearInterval(countdownInterval);
-                    startNextAutoRound();
-                }
-            }, 1000);
-        }, 2000);
-    }
+    if (clicked) pushHistory('Memory', won, 'practice');
+    setTimeout(() => {
+        if (token !== lexToken) return;
+        lexReset();
+    }, 2200);
 }
 
 /* ============================================================
@@ -1190,16 +1081,14 @@ let vaultTimerInt = null, vaultTimeLeft = VAULT_TIME;
 function vaultStartRound() {
     if (vaultActive) return toast('Round already in progress.', 'info');
     
-    currentBet = 0;   // practice round: no money until the server runs Vault
-
     vaultActive = true; vaultLock = false; vaultFirst = null; vaultMatched = 0;
     vaultTimeLeft = VAULT_TIME;
-    $('vaultStatus').textContent = 'LIVE';
+    $('vaultStatus').textContent = 'Live';
     $('vaultStatus').style.color = 'var(--success)';
     $('vaultTimer').textContent = vaultTimeLeft + 's';
-    $('vaultTimer').style.color = 'var(--accent)';
+    $('vaultTimer').style.color = '';
     $('vaultResult').textContent = 'Match all 8 pairs before the timer runs out.';
-    $('vaultResult').className = 'wheel-result info';
+    $('vaultResult').className = 'note info';
 
     const deck = shuffleArr([...VAULT_SYMBOLS, ...VAULT_SYMBOLS]);
     const grid = $('vaultGrid');
@@ -1208,7 +1097,7 @@ function vaultStartRound() {
         const card = document.createElement('div');
         card.className = 'vault-card';
         card.dataset.symbol = sym;
-        card.innerHTML = '<div class="vault-inner"><div class="vault-face vault-front">?</div><div class="vault-face vault-back">' + sym + '</div></div>';
+        card.innerHTML = '<div class="vault-inner"><div class="vault-face vault-front"></div><div class="vault-face vault-back">' + sym + '</div></div>';
         card.addEventListener('click', () => vaultFlip(card));
         grid.appendChild(card);
     });
@@ -1235,13 +1124,13 @@ function vaultFlip(card) {
             vaultActive = false;
             clearInterval(vaultTimerInt);
             $('vaultStatus').textContent = 'Standby';
-            $('vaultStatus').style.color = 'var(--text-muted)';
+            $('vaultStatus').style.color = '';
             
             winStreak++;
             updateUI();
             $('vaultResult').textContent = 'Vault cracked! Practice round complete.';
-            $('vaultResult').className = 'wheel-result win';
-            pushHistory('VAULT', true, 'practice');
+            $('vaultResult').className = 'note win';
+            pushHistory('Vault', true, 'practice');
             toast('Vault cracked!', 'success');
             burst(window.innerWidth / 2, window.innerHeight / 3);
         }
@@ -1260,12 +1149,12 @@ function vaultTimeout() {
     vaultActive = false;
     clearInterval(vaultTimerInt);
     $('vaultStatus').textContent = 'Standby';
-    $('vaultStatus').style.color = 'var(--text-muted)';
+    $('vaultStatus').style.color = '';
     winStreak = 0;
     updateUI();
     $('vaultResult').textContent = 'Time expired — ' + vaultMatched + '/8 pairs.';
-    $('vaultResult').className = 'wheel-result lose';
-    pushHistory('VAULT', false, 'practice');
+    $('vaultResult').className = 'note lose';
+    pushHistory('Vault', false, 'practice');
     toast('Time expired.', 'error');
 }
 
@@ -1274,19 +1163,19 @@ function vaultForfeit(silent = false) {
     vaultActive = false;
     clearInterval(vaultTimerInt);
     $('vaultStatus').textContent = 'Standby';
-    $('vaultStatus').style.color = 'var(--text-muted)';
+    $('vaultStatus').style.color = '';
     if (!silent) {
         winStreak = 0;
         updateUI();
         $('vaultResult').textContent = 'Round forfeited.';
-        $('vaultResult').className = 'wheel-result lose';
-        pushHistory('VAULT', false, 'forfeit');
+        $('vaultResult').className = 'note lose';
+        pushHistory('Vault', false, 'forfeit');
         toast('Round forfeited.', 'error');
     } else {
         winStreak = 0;
         updateUI();
         $('vaultResult').textContent = 'Round forfeited (tab hidden).';
-        $('vaultResult').className = 'wheel-result info';
+        $('vaultResult').className = 'note info';
     }
 }
 
@@ -1302,19 +1191,20 @@ function shuffleArr(a) {
    INIT
    ============================================================ */
 window.addEventListener('DOMContentLoaded', () => {
-    if (localStorage.getItem('lexicon_terms') === 'true') {
-        $('termsCheckbox').checked = true;
-        $('startBtn').disabled = false;
-        $('menuStartBtn').disabled = false;
-    }
+    $('termsCheckbox').checked = localStorage.getItem('lexicon_terms_v2') === 'true';
+    document.body.classList.toggle('terms-ok', $('termsCheckbox').checked);
+    drawChips();
+    lexReset();
+    $('vaultGrid').innerHTML = '<div class="vault-card blank"><div class="vault-inner"><div class="vault-face vault-front"></div></div></div>'.repeat(16);
     updateUI();
-    openInfoModal();
+    if (!localStorage.getItem('seen_rules')) openInfoModal();
+    api('/api/health').then(h => { if (h.maxStakeKES) { maxStake = h.maxStakeKES; drawChips(); } }).catch(() => {});
 });
 
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-        if (lexiconRunning) stopLexiconRound(false);
+        if (practising) lexReset();
         vaultForfeit(true);
     }
 });

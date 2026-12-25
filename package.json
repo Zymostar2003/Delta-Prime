@@ -1,8 +1,16 @@
 {
   "name": "card77-server",
-  "version": "0.1.0",
-  "description": "Game and wallet server for card77 (test money only)",
+  "version": "0.2.0",
+  "description": "Game and wallet server for card77",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "start": "node server.js",
+    "import-json": "node import-json.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
 }
