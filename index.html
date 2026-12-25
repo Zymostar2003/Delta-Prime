@@ -118,7 +118,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .chips button { flex: 1; height: 40px; border-radius: var(--r-s); border: 1px solid var(--line); font-weight: 600; font-size: .94rem; color: var(--text-muted); }
 .chips button:hover:not(:disabled) { color: var(--text); background: var(--raised); }
 .chips button[aria-pressed=true] { color: var(--text); border-color: var(--gold); }
-#stakeSet:disabled { opacity: .5; }
+#stakeSet:disabled, #gSet:disabled { opacity: .5; }
 .terms { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-size: .9rem; line-height: 1.45; cursor: pointer; }
 .terms input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--gold); }
 .terms.missing { border-color: var(--danger); }
@@ -148,6 +148,29 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .string-card.shake { animation: shake .35s ease; }
 .diff-char { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @keyframes shake { 25% { translate: -5px; } 50% { translate: 5px; } 75% { translate: -3px; } }
+
+/* ---------- glider ---------- */
+.board-sky { padding: 0; overflow: hidden; }
+.past { display: flex; gap: 6px; padding: 10px 12px; overflow: hidden; border-bottom: 1px solid var(--felt-edge); min-height: 47px; }
+.past span { flex: none; padding: 2px 10px; border-radius: 13px; background: rgba(0,0,0,.25); font-size: .86rem; font-weight: 600; line-height: 22px; color: #b5d0c2; font-variant-numeric: tabular-nums; }
+.past span.mid { color: var(--success); }
+.past span.high { color: var(--gold); }
+.sky { position: relative; height: clamp(190px, calc(100dvh - 440px), 330px); }
+.sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 16px 24px; pointer-events: none; }
+.sky-x { font-size: clamp(3rem, 16vw, 5.6rem); font-weight: 800; font-stretch: 108%; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.sky-x.down { color: var(--danger); }
+.sky-note { font-weight: 600; min-height: 1.5em; color: #d5e5dc; }
+.panel .segment { border: 1px solid var(--line); background: var(--surface); margin-bottom: 0; }
+.auto-row { display: grid; grid-template-columns: 1fr 120px; align-items: center; gap: 12px; font-size: .9rem; }
+.auto-row b { display: block; font-weight: 600; }
+.auto-row small { color: var(--text-muted); font-size: .84rem; }
+.auto-row input { width: 100%; height: 44px; text-align: center; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-variant-numeric: tabular-nums; }
+.auto-row input:disabled { opacity: .5; }
+.auto-row input::placeholder { color: #8ba296; font-weight: 500; }
+#gBtn { transition: none; min-height: 60px; font-variant-numeric: tabular-nums; }
+#gBtn.cash { background: var(--success); border-color: var(--success); color: #05281a; font-size: 1.2rem; }
+#gBtn.cancel { background: var(--raised); border-color: var(--line); color: var(--text); }
 
 /* ---------- vault ---------- */
 .vault-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
@@ -239,8 +262,11 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
     .lex-status { margin: 4px 0 8px; }
     .lex-card { height: 72px; }
     .practising .arena { min-height: 260px; }
+    .board.board-sky { padding: 0; }
+    .sky { height: 160px; }
+    .past { min-height: 39px; padding: 6px 12px; }
 }
-@media (max-width: 374px) { .wallet .btn .icon { display: none; } }
+@media (max-width: 374px) { .wallet .btn .icon { display: none; } .wallet .btn { padding: 0 9px; font-size: .88rem; } .balance b { font-size: 1.05rem; } .tabs { gap: 15px; } }
 
 /* ---------- tablets and desktop ---------- */
 @media (min-width: 560px) {
@@ -269,7 +295,10 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
     .vault-grid { gap: 12px; }
     .vault-card { height: clamp(88px, 14vh, 116px); }
     .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); padding: 20px; }
-    .panel .stepper, .terms, .lex-fair code { background: var(--bg); }
+    .panel .stepper, .terms, .lex-fair code, .panel .segment, .auto-row input { background: var(--bg); }
+    .board.board-sky { padding: 0; }
+    .sky { height: clamp(340px, 56vh, 480px); }
+    .past { padding: 12px 18px; }
     .panel-body { gap: 16px; }
     .recent { max-width: calc(100% - 354px); }
     .auth-overlay { grid-template: 1fr / 1fr 1fr; }
@@ -302,6 +331,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
     <div class="brand" aria-label="Delta Prime"><svg style="color:var(--gold)" aria-hidden="true"><use href="#i-delta"/></svg><span>Delta Prime</span></div>
     <nav class="tabs" aria-label="Games">
         <button class="active" id="modeLexicon" aria-current="page" onclick="switchMode('lexicon')">Lexicon</button>
+        <button id="modeGlider" onclick="switchMode('glider')">Glider</button>
         <button id="modeVault" onclick="switchMode('vault')">Vault</button>
     </nav>
     <button class="icon-btn" onclick="toggleMenu(true)" aria-label="Open menu"><svg class="icon"><use href="#i-menu"/></svg></button>
@@ -339,12 +369,38 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
                 </div>
                 <div class="chips" id="chips" aria-label="Quick stakes"></div>
             </fieldset>
-            <label class="terms money-only" id="termsBox"><input type="checkbox" id="termsCheckbox" onchange="saveTerms()"><span>I am 18 or older. I understand Lexicon is a game of chance and I can lose my stake.</span></label>
+            <label class="terms money-only" id="termsBox"><input type="checkbox" class="terms-check" id="termsCheckbox" onchange="saveTerms(this)"><span>I am 18 or older. I understand these are games of chance and I can lose my stake.</span></label>
             <p class="hint practice-only" id="practiceHint"></p>
             <button class="btn btn-primary" id="startBtn" onclick="lexButton()">Play</button>
             <details class="lex-fair money-only"><summary id="fairSummary">How do I know it's fair?</summary>
                 <p>The winning cards are fixed before you pick. You get a seal of them first and the proof afterwards. The SHA-256 of the proof must equal the seal. In the proof, 1 marks a winning card.</p>
                 Seal<code id="fairSeal">-</code>Proof<code id="fairProof">-</code></details>
+        </div></div>
+    </section>
+
+    <!-- Glider -->
+    <section class="game-view" id="viewGlider" aria-label="Glider">
+        <div class="board board-sky">
+            <div class="past" id="gPast" aria-label="Last rounds"></div>
+            <div class="sky"><canvas id="gSky" aria-hidden="true"></canvas>
+                <div class="sky-text"><div class="sky-x" id="gX">1.00×</div><div class="sky-note" id="gNote" role="status">Connecting...</div></div></div>
+        </div>
+        <div class="panel"><div class="panel-body">
+            <div class="segment"><button type="button" id="gFreeTab" onclick="gMode(false)">Free play</button><button type="button" id="gPaidTab" onclick="gMode(true)">My wallet</button></div>
+            <fieldset id="gSet"><div class="stake-head"><label for="gStake">Stake (KES)</label><span id="gTop"></span></div>
+                <div class="stepper">
+                    <button type="button" onclick="gStep(-10)" aria-label="Lower stake by 10"><svg class="icon"><use href="#i-minus"/></svg></button>
+                    <input type="number" id="gStake" value="10" min="10" inputmode="decimal" oninput="gShow()">
+                    <button type="button" onclick="gStep(10)" aria-label="Raise stake by 10"><svg class="icon"><use href="#i-plus"/></svg></button>
+                </div>
+            </fieldset>
+            <label class="terms" id="gTerms"><input type="checkbox" class="terms-check" onchange="saveTerms(this)"><span>I am 18 or older. I understand these are games of chance and I can lose my stake.</span></label>
+            <button class="btn btn-primary" id="gBtn" onclick="gPress()" disabled>Connecting...</button>
+            <label class="auto-row"><span><b>Auto cash-out</b><small>Optional, like 2.00</small></span><input type="number" id="gAuto" min="1.01" step="0.01" placeholder="Off" inputmode="decimal"></label>
+            <p class="hint" id="gHint"></p>
+            <details class="lex-fair"><summary id="gFair">How do I know it's fair?</summary>
+                <p>The crash point is fixed before betting opens. You get its seal first and the proof after the crash. Your browser checks that they match.</p>
+                Seal of this round<code id="gSeal">-</code>Proof of the last round<code id="gProof">-</code></details>
         </div></div>
     </section>
 
@@ -389,6 +445,10 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
             <h3>Lexicon</h3>
             <p>A game of chance: 10 sealed cards, 5 of them winners. Pick one. A winner pays 1.9× your stake (KES 10 pays KES 19). Otherwise you lose the stake. If you don't pick within 2 minutes, nothing is charged.</p>
             <p>On average, KES 95 of every KES 100 staked goes back to players, so the longer you play, the more you should expect to lose. No skill or pattern changes the odds. Only stake what you can afford to lose.</p>
+            <h3>Glider</h3>
+            <p>A game of chance: the multiplier climbs from 1.00× until the glider falls, which can happen at any moment, even at the start. Cash out before that and you get your stake times the multiplier. If it falls first, you lose the stake.</p>
+            <p>Every flight ends at 100× at the latest. Each bet also has a top win, shown above the stake, and cashes out by itself when it gets there. A slow connection can make your cash-out arrive late, so an auto cash-out is safer. It works even if you lose your connection.</p>
+            <p>On average, KES 95 of every KES 100 staked goes back to players, wherever you cash out. Past rounds tell you nothing about the next one.</p>
             <h3>Vault</h3>
             <p>A 4×4 grid hides 8 pairs. Turn two cards at a time and match them all within 40 seconds. Practice only, no money is used.</p>
             <h3>Memory game</h3>
@@ -494,8 +554,9 @@ window.onAuthChanged = function (user) {
         $('authOverlay').style.display = 'none';
         $('accountLabel').textContent = $('walletAccount').textContent = user.email || user.phoneNumber || 'Signed in';
         if (!window.signingUp) refreshWallet();
+        gSync();
     } else {
-        lexReset();
+        lexReset(); gSignedOut();
         wallet = 0; savedPhone = null; withdrawPending = null; updateUI(); updateWithdrawBtns();
         $('accountLabel').textContent = 'Not signed in';
         $('authForms').style.display = 'block';
@@ -718,8 +779,8 @@ function switchMode(mode) {
     if (mode === activeMode) return;
     activeMode = mode;
 
-    const views = { lexicon: 'viewLexicon', vault: 'viewVault' };
-    const btns  = { lexicon: 'modeLexicon', vault: 'modeVault' };
+    const views = { lexicon: 'viewLexicon', glider: 'viewGlider', vault: 'viewVault' };
+    const btns  = { lexicon: 'modeLexicon', glider: 'modeGlider', vault: 'modeVault' };
     
     Object.keys(views).forEach(k => {
         $(views[k]).classList.toggle('active', k === mode);
@@ -729,6 +790,7 @@ function switchMode(mode) {
 
     vaultForfeit(true);
     if (practising) lexReset();
+    gWatch();
 }
 
 /* ============================================================
@@ -737,11 +799,11 @@ function switchMode(mode) {
 const arena = $('arena');
 let lexRound = null, lexBusy = false, lexToken = 0;   // lexToken cancels anything left over from an earlier round
 
-function saveTerms() {
-    const ok = $('termsCheckbox').checked;
+function saveTerms(box) {
+    const ok = box.checked;
+    document.querySelectorAll('.terms-check').forEach(b => { b.checked = ok; if (ok) b.parentNode.classList.remove('missing'); });
     document.body.classList.toggle('terms-ok', ok);
-    if (ok) $('termsBox').classList.remove('missing');
-    localStorage.setItem('lexicon_terms_v2', ok ? 'true' : 'false');
+    localStorage.setItem('terms_v3', ok ? 'true' : 'false');
 }
 function lexStatus(t, color) { $('lexStatus').textContent = t; $('lexStatus').style.color = color || ''; }
 
@@ -1071,6 +1133,221 @@ function checkAnswer(clicked) {
 }
 
 /* ============================================================
+   GLIDER: a shared round. The server sends the start and the crash, the page draws the climb between them.
+   ============================================================ */
+const G_GROWTH = 0.00006, G_MAX = 100;
+let gFeed = null, gRound = null, gOffset = 0, gFrame = 0, gPollTimer = null;
+let gPaidMode = false, gFree = 1000;
+let gBet = null, gQueue = null, gBusy = false;    // gBet: the bet in play. gQueue: a bet for the next round.
+let gCrashT = 0, gTopPay = 0;
+const gNow = () => Date.now() + gOffset;
+const gMult = () => Math.min(G_MAX, Math.floor(100 * Math.exp(G_GROWTH * Math.max(0, gNow() - gRound.startsAt))) / 100);
+
+/* connect only while the game is on screen */
+function gWatch() {
+    const on = activeMode === 'glider' && !document.hidden;
+    if (!on) {
+        if (gFeed) gFeed.close();
+        clearInterval(gPollTimer); cancelAnimationFrame(gFrame);
+        if (gQueue) { gQueue = null; toast('Your bet for the next round was cancelled because you left the game.', 'info', 4000); }
+        gFeed = gPollTimer = null; gFrame = 0; return;
+    }
+    if (gFeed) return;
+    gFeed = new EventSource(API_BASE + '/api/glider/live');
+    let heard = 0;
+    gFeed.onmessage = e => { heard = Date.now(); gState(JSON.parse(e.data)); };
+    gFeed.onerror = () => { heard = 0; };
+    const opened = Date.now();
+    gPollTimer = setInterval(async () => {       // the live feed is blocked or down: ask instead
+        if (heard || Date.now() - opened < 3000) return;
+        try { const s = await api('/api/glider/state'); if (!heard) gState(s); }
+        catch (e) { $('gNote').textContent = 'No connection. Trying again...'; }
+    }, 1000);
+    gSync(); gShow();
+    gFrame = requestAnimationFrame(gDraw);
+}
+function gState(s) {
+    if (gRound && s.n < gRound.n) return;
+    const before = gRound, fresh = !before || before.n !== s.n || before.phase !== s.phase;
+    gRound = s; gOffset = s.now - Date.now();
+    gTopPay = s.maxPayKES;
+    if (!fresh) return;
+    $('gPast').innerHTML = s.past.map(x => `<span class="${x >= 10 ? 'high' : x >= 2 ? 'mid' : ''}">${Number(x).toFixed(2)}×</span>`).join('');
+    $('gSeal').textContent = s.seal;
+    if (s.phase === 'crash') {
+        gCrashT = performance.now();
+        $('gProof').textContent = s.proof; gCheck(s, before);
+        if (gBet && gBet.n === s.n && gBet.status === 'open') {
+            if (gBet.paid) gSync();                        // the server decides
+            else if (gBet.autoX <= Number(s.crash)) gFinish({ ...gBet, status: 'won', outX: gBet.autoX });
+            else gFinish({ ...gBet, status: 'lost' });
+        }
+    }
+    if (s.phase !== 'crash' && gBet && gBet.n < s.n && gBet.status === 'open' && gBet.paid) gSync();
+    else if (gBet && gBet.n < s.n && gBet.status === 'open') gFinish({ ...gBet, status: 'lost' });    // free play, feed was away
+    if (s.phase === 'bet' && gQueue) { const q = gQueue; gQueue = null; gPlace(q); }
+    gShow();
+}
+/* the page works out the crash point itself and compares it with what was sealed */
+async function gCheck(s, before) {
+    if (!window.crypto || !crypto.subtle) return;
+    const hex = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join('');
+    const h = parseInt((await hex('crash:' + s.proof)).slice(0, 13), 16) / 2 ** 52;
+    const crash = Math.min(10000, Math.max(100, Math.floor(95 / (1 - h))));
+    const sealed = before && before.n === s.n ? before.seal : s.seal;       // the seal we were given earlier
+    const ok = await hex(s.proof) === sealed && crash === Math.round(s.crash * 100) && Number(s.proof.split(':')[0]) === s.n;
+    $('gFair').textContent = ok ? '✓ Fair: the last proof matches its seal' : '✗ The last proof does not match its seal';
+    if (!ok) toast('This round failed the fairness check. Please contact support.', 'error', 8000);
+}
+
+/* ---------- betting ---------- */
+function gMode(paid) {
+    if (gQueue || (gBet && gBet.status === 'open')) return toast('Finish your bet first.', 'info');
+    gPaidMode = paid;
+    gShow();
+}
+function gStep(d) {
+    const top = gRound ? gRound.maxStakeKES : 100;
+    $('gStake').value = Math.min(top, Math.max(MIN_BET, (parseFloat($('gStake').value) || 0) + d)); gShow();
+}
+function gPress() {
+    if (gBusy || !gRound) return;
+    if (gBet && gBet.status === 'open' && gBet.n === gRound.n) { if (gRound.phase === 'fly') gCash(); return; }
+    if (gQueue) { gQueue = null; return gShow(); }
+    if (gPaidMode && !document.querySelector('.terms-check').checked) {
+        $('gTerms').classList.add('missing'); return toast('Tick the box to confirm your age and the rules.', 'info', 4000);
+    }
+    const stake = money(parseFloat($('gStake').value)), typed = $('gAuto').value.trim(), auto = typed ? money(parseFloat(typed)) : null;
+    if (!(stake >= gRound.minStakeKES)) return toast('Minimum stake is KES ' + gRound.minStakeKES + '.', 'error');
+    if (stake > gRound.maxStakeKES) return toast('Maximum stake is KES ' + gRound.maxStakeKES + '.', 'error');
+    if (typed && !(auto >= 1.01)) return toast('Auto cash-out must be 1.01 or more.', 'error');
+    if (!gPaidMode && gFree < stake) { gFree = 1000; toast('Free play coins topped up to 1,000.', 'info'); }
+    if (gPaidMode && wallet < stake) return toast('Your balance is below that stake. Deposit, or switch to free play.', 'info', 4000);
+    const bet = { stake, auto, paid: gPaidMode };
+    if (gRound.phase === 'bet') gPlace(bet); else { gQueue = bet; gShow(); }
+}
+async function gPlace(b) {
+    const n = gRound.n;
+    if (!b.paid) {
+        gFree = money(gFree - b.stake);
+        gBet = { n, stake: b.stake, autoX: Math.min(b.auto || G_MAX, G_MAX, Math.floor(gTopPay / b.stake * 100) / 100), status: 'open', paid: false };
+        return gShow();
+    }
+    gBusy = true; gShow();
+    try { gTake(await api('/api/glider/bet', { n, stakeKES: b.stake, autoX: b.auto })); }
+    catch (e) { toast(e.message, 'error', 4000); gBusy = false; await gSync(); }     // the answer may have been lost: ask what is true
+    gBusy = false; gShow();
+}
+async function gCash() {
+    const b = gBet;
+    if (!b.paid) return gFinish({ ...b, status: 'won', outX: Math.min(gMult(), b.autoX) });
+    if (gBusy) return;
+    gBusy = true; gShow();
+    for (let i = 0; i < 3; i++) {
+        try { gTake(await api('/api/glider/cashout', { n: b.n })); break; }
+        catch (e) { if (i === 2) { toast(e.message + ' Check your balance.', 'error', 5000); await gSync(); } else await new Promise(r => setTimeout(r, 300)); }
+    }
+    gBusy = false; gShow();
+}
+/* reads a bet from the server's answer */
+function gTake(r) {
+    setWallet(r.balanceKES);
+    const s = r.bet;
+    if (!s) return;
+    const b = { n: s.n, stake: Number(s.stakeKES), autoX: Number(s.autoX), status: s.status, outX: s.outX && Number(s.outX), won: s.paidKES, paid: true };
+    const mine = gBet && gBet.paid && gBet.n === b.n;
+    if (b.status === 'open') { if (!mine || gBet.status === 'open') { gBet = b; gPaidMode = true; } }
+    else if (mine && gBet.status === 'open') gFinish(b);
+    gShow();
+}
+async function gSync() {
+    if (!window.fbAuth || !window.fbAuth.currentUser || (gBet && !gBet.paid && gBet.status === 'open')) return;
+    if (activeMode !== 'glider' && !gBet) return;
+    try { gTake(await api('/api/glider/me')); } catch (e) {}
+}
+function gFinish(b) {
+    gBet = b;
+    const won = b.status === 'won', pays = won ? (b.paid ? Number(b.won) : money(Math.floor(b.stake * b.outX * 100 + 1e-6) / 100)) : 0;
+    b.pays = pays;
+    if (won && !b.paid) gFree = money(gFree + pays);
+    pushHistory('Glider', won, (b.paid ? 'KES ' + fmt(b.stake) : 'free play') + (won ? ' at ' + b.outX.toFixed(2) + '×' : ''));
+    if (won && activeMode === 'glider') { const r = $('gX').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }
+    gShow();
+}
+function gSignedOut() { if (gBet && gBet.paid) gBet = null; if (gQueue && gQueue.paid) gQueue = null; gPaidMode = false; gShow(); }
+
+/* ---------- drawing ---------- */
+function gShow() {
+    const live = gBet && gRound && gBet.n === gRound.n, open = live && gBet.status === 'open';
+    const paid = gPaidMode, stake = parseFloat($('gStake').value) || 0, btn = $('gBtn');
+    $('gFreeTab').classList.toggle('active', !paid); $('gPaidTab').classList.toggle('active', paid);
+    $('gFreeTab').setAttribute('aria-pressed', !paid); $('gPaidTab').setAttribute('aria-pressed', paid);
+    const locked = paid && gRound && !gRound.paid;
+    $('gHint').textContent = locked ? 'Real-money rounds are not open yet. Free play is ready.' : paid ? 'Bets use your wallet balance.' : 'Free play coins: ' + fmt(gFree) + '. They have no cash value.';
+    $('gTerms').style.display = paid && !locked && !document.body.classList.contains('terms-ok') ? '' : 'none';
+    $('gTop').textContent = gTopPay && stake ? 'Top win ' + (paid ? 'KES ' : '') + fmt(Math.min(gTopPay, stake * G_MAX)) : '';
+    $('gSet').disabled = $('gAuto').disabled = !!(open || gQueue || gBusy || locked);
+    btn.className = 'btn btn-primary'; btn.disabled = !gRound || gBusy || locked;
+    if (!gRound) return;
+    const unit = paid ? 'KES ' : '';
+    if (locked) btn.textContent = 'Not open yet';
+    else if (open && gRound.phase === 'fly') { btn.classList.add('cash'); gCashText(); }
+    else if (open) { btn.disabled = true; btn.textContent = gRound.phase === 'bet' ? 'Bet placed. Get ready' : 'Checking...'; }
+    else if (gBusy) btn.textContent = 'Placing your bet...';
+    else if (gQueue) { btn.classList.add('cancel'); btn.textContent = 'Cancel bet for next round'; }
+    else btn.textContent = (gRound.phase === 'bet' ? 'Bet ' : 'Bet next round: ') + unit + fmt(stake);
+    gNote();
+}
+function gCashText() { $('gBtn').textContent = 'Cash out ' + (gBet.paid ? 'KES ' : '') + fmt(Math.floor(gBet.stake * Math.min(gMult(), gBet.autoX) * 100 + 1e-6) / 100); }
+function gNote() {
+    const live = gBet && gBet.n === gRound.n, unit = live && gBet.paid ? 'KES ' : '';
+    let t = '';
+    if (live && gBet.status === 'won') t = 'You cashed out ' + unit + fmt(gBet.pays) + ' at ' + gBet.outX.toFixed(2) + '×';
+    else if (gRound.phase === 'crash') t = live && gBet.status === 'lost' ? 'It fell. You lost ' + unit + fmt(gBet.stake) : 'It fell';
+    else if (gRound.phase === 'bet') t = 'Place your bet';
+    else if (live && gBet.status === 'open' && gBet.autoX < G_MAX) t = 'Cashes out by itself at ' + gBet.autoX.toFixed(2) + '×';
+    if ($('gNote').textContent !== t) $('gNote').textContent = t;
+}
+const gCanvas = $('gSky'), gCtx = gCanvas.getContext('2d');
+function gDraw(t) {
+    gFrame = requestAnimationFrame(gDraw);
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (gCanvas.width !== Math.round(w * dpr) || gCanvas.height !== Math.round(h * dpr)) { gCanvas.width = Math.round(w * dpr); gCanvas.height = Math.round(h * dpr); }
+    const c = gCtx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    if (!gRound) return;
+    const s = gRound, bet = s.phase === 'bet', down = s.phase === 'crash', m = down ? Number(s.crash) : bet ? 1 : gMult(), X = $('gX');
+    X.classList.toggle('down', down);
+    const label = bet ? Math.max(0, Math.ceil((s.startsAt - gNow()) / 1000)) + 's' : m.toFixed(2) + '×';
+    if (X.textContent !== label) X.textContent = label;
+    if (s.phase === 'fly' && gBet && gBet.n === s.n && gBet.status === 'open') {
+        gCashText();
+        if (m >= gBet.autoX && !gBusy) gCash();
+    }
+    /* the view zooms out as the flight goes on */
+    const secs = Math.log(m) / G_GROWTH / 1000, spanT = Math.max(8, secs * 1.18), spanM = Math.max(1, (m - 1) * 1.45);
+    const L = 18, B = h - 26, px = x => L + x / spanT * (w - L - 20), py = y => B - (y - 1) / spanM * (B - 26);
+    c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1; c.beginPath();
+    for (let i = 1; i <= 4; i++) { const y = Math.round(B - i * (B - 10) / 4) + .5; c.moveTo(L, y); c.lineTo(w, y); }
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(L, B + .5); c.lineTo(w, B + .5); c.stroke();
+    const color = down ? '#ff8a75' : '#f2c14b';
+    let ex = px(secs), ey = py(m);
+    if (secs > 0) {
+        c.beginPath(); c.moveTo(px(0), B);
+        for (let i = 1; i <= 60; i++) { const q = secs * i / 60; c.lineTo(px(q), py(Math.exp(G_GROWTH * 1000 * q))); }
+        c.strokeStyle = color; c.lineWidth = 4; c.lineJoin = c.lineCap = 'round'; c.stroke();
+        c.lineTo(ex, B); c.closePath(); c.globalAlpha = .14; c.fillStyle = color; c.fill(); c.globalAlpha = 1;
+    }
+    const slope = Math.atan2((B - 26) / spanM * m * G_GROWTH * 1000, (w - L - 20) / spanT);
+    let tilt = bet ? 0 : -slope, a = 1;
+    if (down) { const f = Math.min(1, (performance.now() - gCrashT) / 900); ex += f * 40; ey = Math.min(B - 6, ey + f * f * h); tilt = -slope + f * (slope + 1.1); a = 1 - f * .4; }
+    c.save(); c.globalAlpha = a; c.translate(Math.min(ex, w - 22) + (bet ? 14 : 0), Math.min(ey, B) - 7); c.rotate(tilt);
+    c.fillStyle = '#f4efe1'; c.beginPath(); c.moveTo(24, 0); c.lineTo(-18, -13); c.lineTo(-9, 0); c.closePath(); c.fill();
+    c.fillStyle = color; c.beginPath(); c.moveTo(24, 0); c.lineTo(-18, 11); c.lineTo(-9, 0); c.closePath(); c.fill();
+    c.restore();
+}
+
+/* ============================================================
    VAULT — MEMORY MATCH (4×4 grid, 8 pairs, 45s)
    ============================================================ */
 const VAULT_SYMBOLS = ['◆', '●', '▲', '■', '★', '✚', '✦', '♥'];
@@ -1191,8 +1468,8 @@ function shuffleArr(a) {
    INIT
    ============================================================ */
 window.addEventListener('DOMContentLoaded', () => {
-    $('termsCheckbox').checked = localStorage.getItem('lexicon_terms_v2') === 'true';
-    document.body.classList.toggle('terms-ok', $('termsCheckbox').checked);
+    $('termsCheckbox').checked = localStorage.getItem('terms_v3') === 'true';
+    saveTerms($('termsCheckbox'));
     drawChips();
     lexReset();
     $('vaultGrid').innerHTML = '<div class="vault-card blank"><div class="vault-inner"><div class="vault-face vault-front"></div></div></div>'.repeat(16);
@@ -1207,6 +1484,7 @@ document.addEventListener('visibilitychange', () => {
         if (practising) lexReset();
         vaultForfeit(true);
     }
+    gWatch();
 });
 </script>
 

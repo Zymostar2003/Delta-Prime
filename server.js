@@ -9,8 +9,9 @@ const LIVE = process.env.DARAJA_ENV === 'production';   // real M-Pesa money
 const refuse = msg => { console.error('Refusing to start: ' + msg); process.exit(1); };
 if (LIVE && TEST_MODE) refuse('set TEST_MODE=false with DARAJA_ENV=production.');
 if (!process.env.DATABASE_URL) refuse('set DATABASE_URL to your PostgreSQL connection string.');
-/* Lexicon is a game of chance. Real-money rounds stay off until the owner, licensed and ready, turns them on. */
+/* Lexicon and Glider are games of chance. Real-money rounds stay off until the owner, licensed and ready, turns them on. */
 const LEXICON_PAID = !LIVE || process.env.LEXICON_REAL_MONEY === 'true';
+const GLIDER_PAID = !LIVE || process.env.GLIDER_REAL_MONEY === 'true';
 const ORIGIN = process.env.ALLOW_ORIGIN || '*';
 
 /* ---- game settings (money is stored in cents: KES 1 = 100) ---- */
@@ -76,11 +77,14 @@ async function verifyFirebaseToken(token) {
       || !payload.sub || String(payload.sub).length > 128 || !(payload.exp > now) || payload.iat > now + 60) fail(401, 'Not signed in.');
   return payload;
 }
-async function auth(req) {
+/* urgent: skips the request limit, for a cash-out that must not be turned away */
+async function auth(req, urgent) {
   const payload = await verifyFirebaseToken((req.headers.authorization || '').replace('Bearer ', ''));
   const id = payload.sub, now = Date.now();
-  if (now - (lastReq.get(id) || 0) < 250) fail(429, 'Too many requests.');
-  lastReq.set(id, now);
+  if (!urgent) {
+    if (now - (lastReq.get(id) || 0) < 250) fail(429, 'Too many requests.');
+    lastReq.set(id, now);
+  }
   const contact = payload.email || payload.phone_number || null, tokPhone = normPhone(payload.phone_number);
   let p = await getPlayer(id);
   if (!p) {
@@ -363,6 +367,9 @@ const routes = {
   },
 };
 
+const glider = require('./glider')({ auth, readBody, fail, kes, minStake: CFG.minStake, maxStake: CFG.maxStake, float: FLOAT, paid: GLIDER_PAID, origin: ORIGIN });
+Object.assign(routes, glider.routes);
+
 /* ---- server ---- */
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});
@@ -373,6 +380,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(data);
     });
   }
+  if (req.method === 'GET' && req.url === '/api/glider/live') return glider.live(req, res);
   let route = req.method + ' ' + req.url.split('?')[0];
   if (route === 'POST /api/mpesa/callback') route = '';     // the bare address, without the secret, does not exist
   if (route === 'POST /api/mpesa/callback/' + CALLBACK_SECRET) route = 'POST /api/mpesa/callback';
@@ -400,6 +408,7 @@ async function start() {
   const old = process.env.DATA_FILE || path.join(__dirname, 'data.json');
   if (fs.existsSync(old) && !(await db.query('SELECT 1 FROM card77.players LIMIT 1')).rows.length)
     throw new Error('the database is empty but ' + old + ' exists. Run "node import-json.js ' + old + '", or move the file away to start fresh.');
+  glider.settle(); setInterval(glider.settle, 30000);
   setInterval(sweep, Number(process.env.SWEEP_MS || 30000));
   setInterval(() => {
     const now = Date.now();

@@ -63,6 +63,28 @@ CREATE TABLE IF NOT EXISTS card77.lexicon_rounds (
   t bigint NOT NULL
 );
 CREATE INDEX IF NOT EXISTS lexicon_rounds_player ON card77.lexicon_rounds (player_id, t);
+CREATE TABLE IF NOT EXISTS card77.glider_rounds (
+  n bigint PRIMARY KEY,
+  opens_at bigint NOT NULL,
+  starts_at bigint NOT NULL,
+  crash_at bigint NOT NULL,
+  crash100 integer NOT NULL,
+  seal text NOT NULL,
+  proof text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS card77.glider_bets (
+  round_n bigint NOT NULL REFERENCES card77.glider_rounds(n),
+  player_id text NOT NULL REFERENCES card77.players(id),
+  stake bigint NOT NULL CHECK (stake > 0),
+  auto100 integer NOT NULL,
+  status text NOT NULL,
+  out100 integer,
+  paid bigint NOT NULL DEFAULT 0,
+  t bigint NOT NULL,
+  PRIMARY KEY (round_n, player_id)
+);
+CREATE INDEX IF NOT EXISTS glider_bets_player ON card77.glider_bets (player_id, round_n);
+CREATE INDEX IF NOT EXISTS glider_bets_open ON card77.glider_bets (round_n) WHERE status = 'open';
 CREATE INDEX IF NOT EXISTS withdrawals_player ON card77.withdrawals (player_id);
 CREATE INDEX IF NOT EXISTS withdrawals_open ON card77.withdrawals (created_at) WHERE status IN ('pending', 'review');
 `;
