@@ -6,6 +6,13 @@ const http = require('http'), crypto = require('crypto'), fs = require('fs'), pa
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const TEST_MODE = process.env.TEST_MODE !== 'false';
+const LIVE = process.env.DARAJA_ENV === 'production';   // real M-Pesa money
+const refuse = msg => { console.error('Refusing to start: ' + msg); process.exit(1); };
+if (LIVE && TEST_MODE) refuse('set TEST_MODE=false with DARAJA_ENV=production.');
+if (LIVE && !process.env.DATA_FILE) refuse('set DATA_FILE to a path on permanent storage. Balances kept in the app folder are lost on redeploy.');
+/* The browser has to be told the winning card, so a script can win every Lexicon round.
+   Real-money rounds therefore stay off unless the owner turns them on. */
+const LEXICON_PAID = !LIVE || process.env.LEXICON_REAL_MONEY === 'true';
 const ORIGIN = process.env.ALLOW_ORIGIN || '*';
 
 /* ---- game settings (money is stored in cents: KES 1 = 100) ---- */
@@ -21,9 +28,12 @@ const CFG = {
 
 /* ---- storage ---- */
 let db = { players: {}, tokens: {} };
-try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { /* first run */ }
+try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) {
+  if (e.code !== 'ENOENT') refuse('could not read ' + DATA_FILE + ' (' + e.message + '). Fix or restore it first.');   // never overwrite a damaged file
+}
 function save() {
-  fs.writeFileSync(DATA_FILE + '.tmp', JSON.stringify(db));
+  const fd = fs.openSync(DATA_FILE + '.tmp', 'w');
+  try { fs.writeFileSync(fd, JSON.stringify(db)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
   fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
 }
 const rounds = new Map();     // roundId -> round (memory only)
@@ -117,10 +127,16 @@ const DARAJA = {
   publicUrl: (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/$/, ''),
 };
 let lastStk = null;   // last M-Pesa result, shown on /api/health to help testing (no secrets)
-const CALLBACK_SECRET = process.env.CALLBACK_SECRET || crypto.randomBytes(12).toString('hex');
+/* kept in the data file so callbacks already on their way still arrive after a restart */
+const CALLBACK_SECRET = process.env.CALLBACK_SECRET || db.callbackSecret || (db.callbackSecret = crypto.randomBytes(12).toString('hex'));
 const DEP = { min: 10 * 100, max: 10000 * 100, pendingMs: 120000, queryAfterMs: Number(process.env.QUERY_AFTER_MS || 20000) };
 db.deposits = db.deposits || {}; db.receipts = db.receipts || {}; db.withdrawals = db.withdrawals || {};
-if (process.env.DARAJA_ENV === 'production' && TEST_MODE) { console.error('Refusing to start: set TEST_MODE=false with DARAJA_ENV=production.'); process.exit(1); }
+
+/* test and real money never share a data file */
+const MODE = LIVE ? 'live' : 'test';
+const hasTestCredit = Object.values(db.players).some(p => p.ledger.some(e => e.type === 'test_credit'));
+if (db.mode ? db.mode !== MODE : LIVE && hasTestCredit) refuse(DATA_FILE + ' holds ' + (LIVE ? 'test' : 'real') + ' money. Point DATA_FILE at a different file for ' + MODE + ' mode.');
+db.mode = MODE; save();
 
 let tokenCache = { value: null, exp: 0 };
 const stamp = () => new Date(Date.now() + 3 * 3600 * 1000).toISOString().replace(/[-:T]/g, '').slice(0, 14);   // Nairobi time
@@ -159,13 +175,35 @@ const phoneTaken = (p, phone) => Object.values(db.players).some(o => o.id !== p.
 const localPhone = ph => ph ? '0' + ph.slice(3) : null;
 const pendingWithdrawals = p => Object.values(db.withdrawals).filter(w => w.playerId === p.id && (w.status === 'pending' || w.status === 'review'));
 function settleDeposit(dep, ok, receipt, desc) {
-  if (dep.status !== 'pending') return;                       // makes duplicate callbacks harmless
+  /* duplicates are harmless; a confirmed payment still counts after an earlier "failed" */
+  if (dep.status !== 'pending' && !(ok && dep.status === 'failed')) return;
   const p = db.players[dep.playerId];
   if (ok && receipt && db.receipts[receipt]) dep.status = 'duplicate';
   else if (ok) { post(p, 'deposit', dep.amount, receipt); db.receipts[receipt] = dep.id; dep.status = 'paid'; dep.receipt = receipt; }
   else dep.status = 'failed';
   dep.resultDesc = desc || null; save();
 }
+/* Only these codes mean the payment is over. Anything else (such as 4999, still processing) stays pending. */
+const STK_FAILED = new Set(['1', '1001', '1019', '1025', '1032', '1037', '2001', '9999']);
+async function queryDeposit(dep) {     // callback missing? ask Safaricom directly
+  const now = Date.now(), age = now - dep.createdAt;
+  if (dep.status !== 'pending' || age < DEP.queryAfterMs || now - (dep.lastQuery || 0) < Math.max(10000, age / 10)) return;
+  dep.lastQuery = now; const ts = stamp();
+  try {
+    const j = await daraja('/mpesa/stkpushquery/v1/query', { BusinessShortCode: DARAJA.shortcode, Password: stkPassword(ts), Timestamp: ts, CheckoutRequestID: dep.id });
+    const code = String(j.ResultCode);
+    if (code === '0') settleDeposit(dep, true, 'Q-' + dep.id, j.ResultDesc);
+    else if (STK_FAILED.has(code)) settleDeposit(dep, false, null, j.ResultDesc);
+  } catch (e) { console.error('Deposit check failed, will retry:', dep.id, e.message); }
+}
+/* keeps checking for a day, even if the player closed the page */
+let sweeping = false;
+setInterval(async () => {
+  if (sweeping || missingSettings().length) return;
+  sweeping = true;
+  try { for (const d of Object.values(db.deposits)) if (d.status === 'pending' && Date.now() - d.createdAt < 86400000) await queryDeposit(d); }
+  finally { sweeping = false; }
+}, Number(process.env.SWEEP_MS || 30000));
 
 /* ---- withdrawals are requested by players and paid by the owner from the admin page ---- */
 const WD_MIN = Number(process.env.WITHDRAW_MIN_KES || 50) * 100;
@@ -184,7 +222,7 @@ async function call(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'
 async function load(){const o=document.getElementById('o');o.textContent='';let d;try{d=await call('/api/admin/withdrawals');}catch(e){o.textContent='Wrong key or not enabled.';return;}
 if(!d.items.length)o.textContent='Nothing waiting.';
 d.items.forEach(w=>{const c=document.createElement('div');c.style.cssText='border:1px solid #25362b;border-radius:8px;padding:12px;margin:10px 0';
-c.textContent='KES '+w.amountKES+' to '+w.phone+(w.flagged?'  [FLAGGED - check first]':'');
+c.textContent=(w.test?'[TEST MONEY - do not pay] ':'')+'KES '+w.amountKES+' to '+w.phone+(w.flagged?'  [FLAGGED - check first]':'');
 const a=document.createElement('button'),r=document.createElement('button');a.textContent='Mark paid';r.textContent='Reject and refund';a.style.cssText=r.style.cssText='display:block;width:100%;padding:10px;margin-top:8px';
 a.onclick=async()=>{const x=prompt('M-Pesa receipt code you sent (optional)')||'';await call('/api/admin/withdrawals/resolve',{id:w.id,action:'paid',receipt:x});load();};
 r.onclick=async()=>{if(confirm('Refund this to the player wallet?')){await call('/api/admin/withdrawals/resolve',{id:w.id,action:'reject'});load();}};
@@ -226,7 +264,7 @@ const routes = {
   'GET /api/admin/withdrawals': async (req) => {
     if (!adminOk(req)) fail(404, 'Not found.');
     return { items: Object.values(db.withdrawals).filter(w => w.status === 'pending' || w.status === 'review').sort((a, b) => a.createdAt - b.createdAt)
-      .map(w => ({ id: w.id, phone: localPhone(w.phone), amountKES: kes(w.amount), status: w.status, at: w.createdAt, flagged: !!(db.players[w.playerId] || {}).flagged })) };
+      .map(w => ({ id: w.id, phone: localPhone(w.phone), amountKES: kes(w.amount), status: w.status, at: w.createdAt, test: !LIVE, flagged: !!(db.players[w.playerId] || {}).flagged })) };
   },
   'POST /api/admin/withdrawals/resolve': async (req) => {
     if (!adminOk(req)) fail(404, 'Not found.');
@@ -269,15 +307,9 @@ const routes = {
   },
 
   'POST /api/deposit/status': async (req) => {
-    const p = (await auth(req)), dep = db.deposits[(await readBody(req)).depositId], now = Date.now();
+    const p = (await auth(req)), dep = db.deposits[(await readBody(req)).depositId];
     if (!dep || dep.playerId !== p.id) fail(404, 'Deposit not found.');
-    if (dep.status === 'pending' && now - dep.createdAt > DEP.queryAfterMs && now - (dep.lastQuery || 0) > 10000) {
-      dep.lastQuery = now; const ts = stamp();     // callback missing? ask Safaricom directly
-      try {
-        const j = await daraja('/mpesa/stkpushquery/v1/query', { BusinessShortCode: DARAJA.shortcode, Password: stkPassword(ts), Timestamp: ts, CheckoutRequestID: dep.id });
-        if (j.ResultCode !== undefined) { const ok = String(j.ResultCode) === '0'; settleDeposit(dep, ok, ok ? 'Q-' + dep.id : null, j.ResultDesc); }
-      } catch (e) { /* still pending; try again later */ }
-    }
+    await queryDeposit(dep);
     return { status: dep.status, reason: dep.resultDesc || null, balanceKES: kes(p.balance) };
   },
 
@@ -285,7 +317,7 @@ const routes = {
     const cb = ((await readBody(req)).Body || {}).stkCallback || {}, dep = db.deposits[cb.CheckoutRequestID];
     console.log('STK callback:', cb.CheckoutRequestID, 'code', cb.ResultCode, '-', cb.ResultDesc);
     lastStk = { at: new Date().toISOString(), stage: 'callback', code: cb.ResultCode, desc: cb.ResultDesc };
-    if (dep && dep.status === 'pending') {
+    if (dep && (dep.status === 'pending' || dep.status === 'failed')) {
       const items = (cb.CallbackMetadata && cb.CallbackMetadata.Item) || [], get = n => (items.find(i => i.Name === n) || {}).Value;
       if (Number(cb.ResultCode) === 0) {
         const paid = Math.round(Number(get('Amount')) * 100), receipt = String(get('MpesaReceiptNumber') || '');
@@ -297,6 +329,7 @@ const routes = {
   },
 
   'POST /api/lexicon/start': async (req) => {
+    if (!LEXICON_PAID) fail(403, 'Real-money Lexicon rounds are not available yet.');
     const p = (await auth(req)), stake = Math.round(Number((await readBody(req)).stakeKES) * 100);
     if (!Number.isFinite(stake) || stake < CFG.minStake) fail(400, 'Minimum stake is KES ' + CFG.minStake / 100 + '.');
     if (stake > CFG.maxStake) fail(400, 'Maximum stake is KES ' + CFG.maxStake / 100 + '.');
@@ -345,7 +378,11 @@ http.createServer(async (req, res) => {
   const handler = routes[req.method + ' ' + req.url.split('?')[0]];
   if (!handler) return send(res, 404, { error: 'Not found.' });
   try { send(res, 200, await handler(req)); }
-  catch (e) { send(res, e.code || 400, { error: e instanceof HttpError || e.message === 'Insufficient balance.' ? e.message : 'Server error.' }); if (!(e instanceof HttpError)) console.error(e); }
+  catch (e) {
+    const known = e instanceof HttpError, poor = e.message === 'Insufficient balance.';
+    if (!known) console.error(e);
+    send(res, known ? e.code : poor ? 400 : 500, { error: known || poor ? e.message : 'Server error.' });
+  }
 }).listen(PORT, () => console.log('card77 server on :' + PORT + (TEST_MODE ? ' (TEST MODE)' : '') + (DARAJA.publicUrl ? '\nM-Pesa callback: ' + DARAJA.publicUrl + '/api/mpesa/callback/' + CALLBACK_SECRET : '')));
 
 setInterval(() => { const now = Date.now(); for (const [id, r] of rounds) if (now > r.expiresAt + 60000) { rounds.delete(id); openRound.delete(r.playerId); } }, 60000);

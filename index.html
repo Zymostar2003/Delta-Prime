@@ -1312,10 +1312,15 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('contextmenu', e => e.preventDefault());
+let roundCutByHide = false;
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-        if (lexiconRunning) stopLexiconRound(false);
+        if (lexiconRunning) { stopLexiconRound(false); roundCutByHide = true; }
         vaultForfeit(true);
+    } else if (roundCutByHide) {
+        roundCutByHide = false;
+        if (isAutoPlay) { toast('Welcome back. The last round was dropped, nothing was charged.', 'info', 4000); startNextAutoRound(); }
+        else stopAutoPlay();   // demo or tutorial: back to standby
     }
 });
 </script>
