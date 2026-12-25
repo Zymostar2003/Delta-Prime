@@ -1535,6 +1535,7 @@ function checkAnswer(clicked) {
 const G_GROWTH = 0.00006, G_MAX = 100, G_PHASE = { bet: 0, fly: 1, crash: 2 };
 let gFeed = null, gRound = null, gOffset = 0, gFrame = 0, gPollTimer = null, gSyncTimer = null, gLoaded = false;
 let gPaidMode = false, gFree = 1000, gCrashT = 0, gTopPay = 0, gTab = 'all';
+let gVer = 0;               // goes up when a bet is placed or cancelled, so an older answer is not believed
 const gMine = [];           // this visit's finished bets, newest first
 /* two bet boxes. bet: in play or just finished. queue: waiting for the next round. auto: bets again every round. */
 const gBox = [1, 2].map(slot => ({ slot, bet: null, queue: null, busy: false, auto: false }));
@@ -1681,7 +1682,12 @@ function gAutoBet(i, on) {
 function gPress(i) {
     const b = gBox[i];
     if (b.busy || !gRound) return;
-    if (gIsOpen(b)) { if (gRound.phase === 'fly' && b.bet.n === gRound.n) gCash(b); return; }
+    if (gIsOpen(b)) {
+        if (b.bet.n !== gRound.n) return;
+        if (gRound.phase === 'fly') gCash(b);
+        else if (gRound.phase === 'bet' && Date.now() - b.placed > 400) gCancel(b);     // a double tap on Bet does not cancel it
+        return;
+    }
     if (b.queue || (b.auto && gRound.phase !== 'bet')) { b.queue = null; gAutoOff(b); return gShow(); }
     const q = gRead(b);
     if (!q) return;
@@ -1691,17 +1697,34 @@ async function gPlace(b, q) {
     const n = gRound.n;
     if (!q.paid) {
         if (gFree < q.stake) { gFree = 1000; toast('Free play coins topped up to 1,000.', 'info'); }
-        gFree = money(gFree - q.stake);
+        gFree = money(gFree - q.stake); b.placed = Date.now();
         b.bet = { n, stake: q.stake, autoX: Math.min(q.auto || G_MAX, Math.floor(gTopPay / q.stake * 100) / 100), status: 'open', paid: false };
         gRows(); return gShow();
     }
     b.busy = true; gShow();
     for (let i = 0; ; i++) {
-        try { gTake(await api('/api/glider/bet', { n, slot: b.slot, stakeKES: q.stake, autoX: q.auto })); break; }
+        try { gTake(await api('/api/glider/bet', { n, slot: b.slot, stakeKES: q.stake, autoX: q.auto })); gVer++; b.placed = Date.now(); break; }
         catch (e) {
             if (e.message === 'Too many requests.' && i < 6) { await new Promise(r => setTimeout(r, 270)); continue; }    // both boxes at once
             toast(e.message, 'error', 4000); gAutoOff(b); await gSync(); break;           // the answer may have been lost: ask what is true
         }
+    }
+    b.busy = false; gShow();
+}
+/* takes a bet back before take-off */
+async function gCancel(b) {
+    const bet = b.bet;
+    gAutoOff(b);
+    if (!bet.paid) { gFree = money(gFree + bet.stake); b.bet = null; gRows(); return gShow(); }
+    b.busy = true; gShow();
+    for (let i = 0; i < 3; i++) {
+        try {
+            const r = await api('/api/glider/cancel', { n: bet.n, slot: b.slot });
+            gVer++;
+            if (!r.bets.length) { b.bet = null; toast('Bet cancelled. KES ' + fmt(bet.stake) + ' is back in your wallet.', 'success'); }
+            else if (r.bets[0].status === 'open') toast('Too late to cancel. The flight has started.', 'info');
+            gTake(r); break;
+        } catch (e) { if (i === 2) { toast(e.message + ' Check your balance.', 'error', 5000); await gSync(); } else await new Promise(r => setTimeout(r, 300)); }
     }
     b.busy = false; gShow();
 }
@@ -1731,7 +1754,13 @@ function gTake(r) {
 async function gSync() {
     if (!window.fbAuth || !window.fbAuth.currentUser || (activeMode !== 'glider' && !gBox.some(b => gIsOpen(b) && b.bet.paid))) return;
     if (gBox.some(b => gIsOpen(b) && !b.bet.paid)) return;
-    try { gTake(await api('/api/glider/me')); } catch (e) {}
+    const v = gVer;
+    try {
+        const r = await api('/api/glider/me');
+        if (v !== gVer) return gSync();
+        for (const b of gBox) if (gIsOpen(b) && !r.bets.some(s => s.n === b.bet.n && s.slot === b.slot)) b.bet = null;     // cancelled on another page
+        gTake(r);
+    } catch (e) {}
 }
 function gFinish(b, end) {
     const bet = b.bet = { ...b.bet, ...end }, won = bet.status === 'won', unit = bet.paid ? 'KES ' : '';
@@ -1769,7 +1798,8 @@ function gShow() {
         const text = (a, big, c) => { go.innerHTML = '<span>' + a + '</span>' + (big ? '<b>' + big + '</b>' : '') + (c ? '<small>' + c + '</small>' : ''); };
         if (locked) text('Not open yet', '', 'Use free play');
         else if (open && fly && !b.busy) { go.classList.add('cashout'); pad.classList.add('cash'); text('Cash out', ' '); gCashText(b); }
-        else if (open) { go.disabled = true; text(gRound && gRound.phase === 'bet' ? 'Bet placed' : 'Checking...', fmt(b.bet.stake) + ' ' + unit); }
+        else if (open && !b.busy && gRound && gRound.phase === 'bet' && b.bet.n === gRound.n) { go.classList.add('cancel'); pad.classList.add('wait'); text('Cancel', fmt(b.bet.stake) + ' ' + unit, 'Bet placed'); }
+        else if (open) { go.disabled = true; text(gRound && gRound.phase === 'bet' ? 'Cancelling...' : 'Checking...', fmt(b.bet.stake) + ' ' + unit); }
         else if (b.busy) text('Placing bet...');
         else if (waiting) { go.classList.add('cancel'); pad.classList.add('wait'); text('Cancel', '', 'Waiting for next flight'); }
         else text('Bet', fmt(stake) + ' ' + unit, gTopPay && stake * G_MAX > gTopPay ? 'Top win ' + fmt(gTopPay) : '');
