@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS card77.players (
   fast integer NOT NULL DEFAULT 0,
   flagged boolean NOT NULL DEFAULT false
 );
+/* a player can lock themselves out of deposits and money bets until this time */
+ALTER TABLE card77.players ADD COLUMN IF NOT EXISTS break_until bigint NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS card77.ledger (
   id bigserial PRIMARY KEY,
   player_id text NOT NULL REFERENCES card77.players(id),

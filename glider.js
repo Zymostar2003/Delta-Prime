@@ -20,7 +20,7 @@ function crashFrom(proof) {
 const multAt = ms => Math.min(MAX100, Math.floor(100 * Math.exp(GROWTH * Math.max(0, ms))));
 const flightMs = crash100 => Math.ceil(Math.log(crash100 / 100) / GROWTH);
 
-module.exports = function glider({ auth, readBody, fail, kes, minStake, maxStake, float, paid, origin }) {
+module.exports = function glider({ auth, notOnBreak, readBody, fail, kes, minStake, maxStake, float, paid, origin }) {
   const maxPay = Math.floor(float * 0.10);       // most one bet can pay; it cashes out by itself there
   const maxRound = Math.floor(float * 0.50);     // most all bets of one round can pay together
 
@@ -157,7 +157,7 @@ module.exports = function glider({ auth, readBody, fail, kes, minStake, maxStake
 
     'POST /api/glider/bet': async (req) => {
       if (!paid) fail(403, 'Real-money Glider rounds are not available yet.');
-      const p = await auth(req), body = await readBody(req), stake = Math.round(Number(body.stakeKES) * 100);
+      const p = notOnBreak(await auth(req)), body = await readBody(req), stake = Math.round(Number(body.stakeKES) * 100);
       if (!Number.isFinite(stake) || stake < minStake) fail(400, 'Minimum stake is KES ' + minStake / 100 + '.');
       if (stake > maxStake) fail(400, 'Maximum stake is KES ' + maxStake / 100 + '.');
       const slot = slotOf(body);
