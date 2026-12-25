@@ -95,6 +95,8 @@ async function auth(req, urgent) {
     p = await getPlayer(id);
   }
   if (contact && contact !== p.contact) await db.query('UPDATE card77.players SET contact = $2 WHERE id = $1', [id, contact]);
+  p.email = payload.email || null;
+  p.emailOk = !MAIL.on || !payload.email || payload.email_verified === true || p.email_ok === payload.email;
   if (!p.phone && tokPhone && await claimPhone(id, tokPhone)) p.phone = tokPhone;
   return p;
 }
@@ -105,9 +107,41 @@ async function claimPhone(id, phone) {
   catch (e) { if (e.code === '23505') return false; throw e; }
 }
 
+/* ---- email codes (sent by Brevo). Without these settings, no code is asked for. ---- */
+const MAIL = { base: process.env.BREVO_BASE || 'https://api.brevo.com', key: (process.env.BREVO_API_KEY || '').trim(), from: (process.env.EMAIL_FROM || '').trim(),
+  liveMs: 600000, againMs: 60000, tries: 5, perPlayer: 5, perDay: Number(process.env.EMAIL_DAILY_LIMIT || 280) };
+MAIL.on = !!(MAIL.key && MAIL.from);
+async function sendCode(email, code) {
+  const r = await fetch(MAIL.base + '/v3/smtp/email', { method: 'POST', signal: AbortSignal.timeout(15000),
+    headers: { 'api-key': MAIL.key, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ sender: { name: 'Bingbet', email: MAIL.from }, to: [{ email }], subject: code + ' is your Bingbet code',
+      textContent: 'Your Bingbet code is ' + code + '. It works for 10 minutes.\n\nNever share this code. If you did not ask for it, ignore this email.',
+      htmlContent: '<div style="font-family:sans-serif;max-width:420px;margin:auto;padding:24px;color:#10231b"><h2 style="margin:0 0 12px">Bingbet</h2><p>Your code is</p><p style="font-size:34px;font-weight:bold;letter-spacing:6px;margin:12px 0">' + code + '</p><p>It works for 10 minutes.</p><p style="color:#5b6b63">Never share this code. If you did not ask for it, ignore this email.</p></div>' }) });
+  if (!r.ok) throw new Error('email service answered ' + r.status + ' ' + (await r.text()).slice(0, 200));
+}
+
+/* ---- signing in with a phone number: Firebase checks the password of the email account that owns it ---- */
+const FB_API = process.env.FIREBASE_AUTH_BASE || 'https://identitytoolkit.googleapis.com';
+const FB_WEB_KEY = process.env.FIREBASE_WEB_KEY || 'AIzaSyC3EsZVnlWkZY85kE9wMnt-zC1qE7NcaEM';   // public, the same as in index.html
+async function firebase(action, body) {
+  try {
+    const r = await fetch(FB_API + '/v1/accounts:' + action + '?key=' + FB_WEB_KEY, { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    return r.ok ? j : { error: String(j.error && j.error.message || r.status) };
+  } catch (e) { return { error: e.message }; }
+}
+const phoneTries = new Map();     // number -> { n, until }: 8 tries in 15 minutes, right or wrong
+function limitPhone(phone) {
+  const now = Date.now(), t = phoneTries.get(phone);
+  if (!t || now > t.until) phoneTries.set(phone, { n: 1, until: now + 900000 });
+  else if (++t.n > 8) fail(429, 'Too many tries with this number. Wait 15 minutes, or sign in with your email.');
+}
+const emailOwner = async phone => (await db.query("SELECT id, contact FROM card77.players WHERE phone = $1 AND contact LIKE '%@%'", [phone])).rows[0];
+
 /* ---- taking a break: chosen by the player, and it cannot be shortened ---- */
 const BREAK_DAYS = [1, 7, 30, 180];
-function notOnBreak(p) {
+function canPlay(p) {     // deposits and money bets
+  if (!p.emailOk) fail(403, 'Confirm your email first. Reload the page to get your code.');
   if (p.break_until > Date.now()) fail(403, 'You are taking a break until ' + new Date(p.break_until).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '.');
   return p;
 }
@@ -228,7 +262,7 @@ const routes = {
     const p = (await auth(req));
     const wd = await pendingWithdrawals(db, p.id);
     const recent = (await db.query('SELECT t, type, amount FROM card77.ledger WHERE player_id = $1 ORDER BY id DESC LIMIT 20', [p.id])).rows;
-    return { balanceKES: kes(p.balance), phone: localPhone(p.phone), withdrawPendingKES: wd.n ? kes(wd.total) : null, breakUntil: p.break_until > Date.now() ? p.break_until : null, recent: recent.map(e => ({ t: e.t, type: e.type, amountKES: kes(e.amount) })) };
+    return { balanceKES: kes(p.balance), phone: localPhone(p.phone), email: p.email, needCode: !p.emailOk, withdrawPendingKES: wd.n ? kes(wd.total) : null, breakUntil: p.break_until > Date.now() ? p.break_until : null, recent: recent.map(e => ({ t: e.t, type: e.type, amountKES: kes(e.amount) })) };
   },
 
   'GET /api/history': async (req) => {
@@ -257,17 +291,79 @@ const routes = {
   },
 
   'POST /api/profile': async (req) => {
-    const p = await auth(req), phone = normPhone((await readBody(req)).phone);
+    const p = await auth(req, true), phone = normPhone((await readBody(req)).phone);
     if (!phone) fail(400, 'Enter a valid Safaricom number, for example 0712345678.');
     try {
       await db.tx(async c => {
         const cur = (await c.query('SELECT phone FROM card77.players WHERE id = $1 FOR UPDATE', [p.id])).rows[0];
         if (cur.phone && cur.phone !== phone && (await c.query("SELECT 1 FROM card77.deposits WHERE player_id = $1 AND status = 'paid' LIMIT 1", [p.id])).rows.length)
           fail(403, 'Your number is locked after your first deposit. Contact support to change it.');
+        /* an account that never confirmed its email and never held money cannot keep someone else's number */
+        if (MAIL.on) await c.query(`UPDATE card77.players o SET phone = NULL WHERE o.phone = $2 AND o.id <> $1 AND o.contact LIKE '%@%' AND o.email_ok IS DISTINCT FROM o.contact
+          AND NOT EXISTS (SELECT 1 FROM card77.ledger l WHERE l.player_id = o.id AND l.type <> 'test_credit')
+          AND NOT EXISTS (SELECT 1 FROM card77.deposits d WHERE d.player_id = o.id AND d.status IN ('pending', 'paid'))`, [p.id, phone]);
         await c.query('UPDATE card77.players SET phone = $2 WHERE id = $1', [p.id, phone]);
       });
     } catch (e) { if (e.code === '23505') fail(409, 'That number is already registered to another account.'); throw e; }
     return { phone: localPhone(phone) };
+  },
+
+  'POST /api/email/send': async (req) => {
+    const p = await auth(req, true), now = Date.now(), day = Math.floor(now / 86400000);
+    if (p.emailOk) return { done: true };
+    const old = (await db.query('SELECT * FROM card77.email_codes WHERE player_id = $1', [p.id])).rows[0];
+    if (old && old.email === p.email && now - old.sent_at < MAIL.againMs) return { waitMs: MAIL.againMs - (now - old.sent_at) };     // it is on its way
+    if (old && old.day === day && old.sent >= MAIL.perPlayer) fail(429, 'You have asked for too many codes today. Try again tomorrow.');
+    if ((await db.query('SELECT coalesce(sum(sent), 0)::int AS n FROM card77.email_codes WHERE day = $1', [day])).rows[0].n >= MAIL.perDay) { console.error('Email limit for today reached.'); fail(503, 'We cannot send more codes today. Try again tomorrow.'); }
+    const code = String(crypto.randomInt(1000000)).padStart(6, '0');
+    const mine = await db.query(`INSERT INTO card77.email_codes AS e (player_id, email, hash, sent_at, day) VALUES ($1, $2, $3, $4, $5)
+      ON CONFLICT (player_id) DO UPDATE SET email = $2, hash = $3, tries = 0, sent_at = $4, day = $5, sent = CASE WHEN e.day = $5 THEN e.sent + 1 ELSE 1 END
+      WHERE e.sent_at = $6`, [p.id, p.email, sha(p.id + ':' + code), now, day, old ? old.sent_at : -1]);
+    if (!mine.rowCount) return { waitMs: MAIL.againMs };     // two requests at once: one email
+    try { await sendCode(p.email, code); }
+    catch (e) {
+      console.error('Could not send a code:', e.message);
+      await db.query('UPDATE card77.email_codes SET sent_at = 0, hash = $2 WHERE player_id = $1', [p.id, '']);
+      fail(503, 'We could not send the code. Try again in a few minutes.');
+    }
+    return { sent: true, waitMs: MAIL.againMs };
+  },
+
+  'POST /api/email/confirm': async (req) => {
+    const p = await auth(req, true), code = String((await readBody(req)).code || '').replace(/\D/g, '');
+    if (p.emailOk) return { done: true };
+    if (code.length !== 6) fail(400, 'Type the 6-digit code from the email.');
+    /* counted before it is compared, so guesses sent together cannot pass the limit */
+    const r = (await db.query('UPDATE card77.email_codes SET tries = tries + 1 WHERE player_id = $1 AND email = $2 AND tries < $3 AND sent_at > $4 RETURNING hash', [p.id, p.email, MAIL.tries, Date.now() - MAIL.liveMs])).rows[0];
+    if (!r) fail(400, 'That code is no longer valid. Send a new one.');
+    if (r.hash !== sha(p.id + ':' + code)) fail(400, 'That code is wrong. Check the newest email.');
+    await db.query('UPDATE card77.players SET email_ok = $2 WHERE id = $1', [p.id, p.email]);
+    await db.query('UPDATE card77.email_codes SET hash = $2 WHERE player_id = $1', [p.id, '']);
+    return { done: true };
+  },
+
+  /* gives back the email only after Firebase accepts the password, then the page signs in with it */
+  'POST /api/login': async (req) => {
+    const b = await readBody(req), phone = normPhone(b.phone), wrong = 'Wrong phone number or password.';
+    if (!phone || typeof b.password !== 'string' || !b.password) fail(400, wrong);
+    limitPhone(phone);
+    const who = await emailOwner(phone);
+    if (!who) fail(400, wrong);
+    const r = await firebase('signInWithPassword', { email: who.contact, password: b.password, returnSecureToken: true });
+    if (r.localId === who.id) return { email: who.contact };
+    if (/^(INVALID_|EMAIL_NOT_FOUND|MISSING_PASSWORD)/.test(r.error || '') || r.localId) fail(400, wrong);
+    if (/^TOO_MANY/.test(r.error)) fail(429, 'Too many tries. Wait a few minutes, or sign in with your email.');
+    console.error('Phone sign-in failed:', r.error); fail(503, 'Phone sign-in is not available right now. Sign in with your email.');
+  },
+
+  /* the same answer whether or not the number is known */
+  'POST /api/forgot': async (req) => {
+    const phone = normPhone((await readBody(req)).phone);
+    if (!phone) fail(400, 'Enter a Kenyan number, like 0712345678.');
+    limitPhone(phone);
+    const who = await emailOwner(phone);
+    if (who) firebase('sendOobCode', { requestType: 'PASSWORD_RESET', email: who.contact }).then(r => { if (r.error) console.error('Password email failed:', r.error); });
+    return { ok: true };
   },
 
   'POST /api/withdraw/request': async (req) => {
@@ -311,7 +407,7 @@ const routes = {
   },
 
   'POST /api/deposit/start': async (req) => {
-    const p = notOnBreak(await auth(req)), b = await readBody(req), phone = p.phone || normPhone(b.phoneNumber), amt = Math.round(Number(b.amountKES) * 100), now = Date.now();
+    const p = canPlay(await auth(req)), b = await readBody(req), phone = p.phone || normPhone(b.phoneNumber), amt = Math.round(Number(b.amountKES) * 100), now = Date.now();
     if (!phone) fail(400, 'Enter a valid Safaricom number, for example 0712345678.');
     if (!Number.isFinite(amt) || amt % 100 !== 0 || amt < DEP.min || amt > DEP.max) fail(400, 'Deposit between KES ' + DEP.min / 100 + ' and KES ' + DEP.max / 100 + ', in whole shillings.');
     if (!p.phone && !await claimPhone(p.id, phone)) fail(409, 'That number is already registered to another account.');
@@ -360,7 +456,7 @@ const routes = {
 
   'POST /api/lexicon/start': async (req) => {
     if (!LEXICON_PAID) fail(403, 'Real-money Lexicon rounds are not available yet.');
-    const p = notOnBreak(await auth(req)), stake = Math.round(Number((await readBody(req)).stakeKES) * 100);
+    const p = canPlay(await auth(req)), stake = Math.round(Number((await readBody(req)).stakeKES) * 100);
     if (!Number.isFinite(stake) || stake < CFG.minStake) fail(400, 'Minimum stake is KES ' + CFG.minStake / 100 + '.');
     if (stake > CFG.maxStake) fail(400, 'Maximum stake is KES ' + CFG.maxStake / 100 + '.');
     if (stake > p.balance) fail(400, 'Insufficient balance.');
@@ -399,7 +495,7 @@ const routes = {
   },
 };
 
-const glider = require('./glider')({ auth, notOnBreak, readBody, fail, kes, minStake: CFG.minStake, maxStake: CFG.maxStake, float: FLOAT, paid: GLIDER_PAID, origin: ORIGIN });
+const glider = require('./glider')({ auth, canPlay, readBody, fail, kes, minStake: CFG.minStake, maxStake: CFG.maxStake, float: FLOAT, paid: GLIDER_PAID, origin: ORIGIN });
 Object.assign(routes, glider.routes);
 
 /* ---- server ---- */
@@ -445,6 +541,7 @@ async function start() {
   setInterval(() => {
     const now = Date.now();
     for (const [id, r] of rounds) if (now > r.expiresAt + 60000) { rounds.delete(id); if (openRound.get(r.playerId) === id) openRound.delete(r.playerId); }
+    for (const [k, t] of phoneTries) if (now > t.until) phoneTries.delete(k);
     for (const [id, t] of lastReq) if (now - t > 60000) lastReq.delete(id);
   }, 60000);
   server.listen(PORT, () => console.log('card77 server on :' + PORT + (TEST_MODE ? ' (TEST MODE)' : '') + (DARAJA.publicUrl ? '\nM-Pesa callback: ' + DARAJA.publicUrl + '/api/mpesa/callback/' + CALLBACK_SECRET : '')));

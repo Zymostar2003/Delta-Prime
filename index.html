@@ -362,6 +362,9 @@ body[data-view=lexicon] .recent, body[data-view=vault] .recent { display: block;
 .auth-card form { display: grid; gap: 14px; }
 .auth-card .signup-only { display: none; }
 .auth-card .signup .signup-only { display: block; }
+#paneSetup h2 { font-size: 1.35rem; margin-bottom: 6px; }
+.setup-text { color: var(--text-muted); margin-bottom: 18px; overflow-wrap: anywhere; }
+.code-in { font-size: 1.5rem; font-weight: 700; letter-spacing: .35em; text-align: center; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
 .auth-note { text-align: center; min-height: 1.5em; margin-top: 10px; font-size: .94rem; }
 
@@ -763,10 +766,9 @@ body[data-view=lexicon] .recent, body[data-view=vault] .recent { display: block;
     <div class="auth-card">
         <p id="authLoading" class="auth-note">Checking sign-in...</p>
         <div id="authForms" style="display:none">
-            <div class="segment"><button id="tabEmail" class="active" onclick="authTab('email')">Email</button><button id="tabPhone" onclick="authTab('phone')">Phone</button></div>
             <div id="paneEmail">
                 <form onsubmit="event.preventDefault(); authEmailGo()" novalidate>
-                    <label class="field"><span>Email</span><input type="email" id="authEmail" autocomplete="email"></label>
+                    <label class="field"><span id="authWhoLabel">Email or phone number</span><input type="text" id="authEmail" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
                     <label class="field signup-only"><span>M-Pesa number</span><input type="tel" id="authSignupPhone" placeholder="0712345678" inputmode="tel" autocomplete="tel"></label>
                     <label class="field"><span>Password</span><input type="password" id="authPass" autocomplete="current-password"></label>
                     <label class="field signup-only"><span>Confirm password</span><input type="password" id="authPass2" autocomplete="new-password"></label>
@@ -777,19 +779,24 @@ body[data-view=lexicon] .recent, body[data-view=vault] .recent { display: block;
                     <button class="link" onclick="authForgot()">Forgot password?</button>
                 </div>
             </div>
-            <div id="panePhone" style="display:none">
-                <form onsubmit="event.preventDefault(); authPhoneGo()" novalidate>
-                    <label class="field"><span>Phone number</span><input type="tel" id="authPhone" placeholder="0712345678" inputmode="tel" autocomplete="tel"></label>
-                    <button class="btn btn-primary">Send code</button>
+            <div id="paneSetup" style="display:none">
+                <h2 id="setupTitle"></h2>
+                <p class="setup-text" id="setupText"></p>
+                <form id="setupPhoneForm" onsubmit="event.preventDefault(); setupPhoneGo()" novalidate>
+                    <label class="field"><span>M-Pesa number</span><input type="tel" id="setupPhone" placeholder="0712345678" inputmode="tel" autocomplete="tel"></label>
+                    <button class="btn btn-primary">Continue</button>
                 </form>
-                <form id="authCodeBox" style="display:none; margin-top:20px" onsubmit="event.preventDefault(); authCodeGo()" novalidate>
-                    <label class="field"><span>6-digit code</span><input type="text" id="authCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
-                    <button class="btn btn-primary">Verify and sign in</button>
+                <form id="setupCodeForm" onsubmit="event.preventDefault(); setupCodeGo()" novalidate>
+                    <label class="field"><span>6-digit code</span><input type="text" id="authCode" class="code-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+                    <button class="btn btn-primary">Confirm</button>
                 </form>
+                <div class="auth-links">
+                    <button class="link" id="codeAgain" onclick="setupSend()">Send a new code</button>
+                    <button class="link" onclick="window.fbApi.signOut()">Use another account</button>
+                </div>
             </div>
             <p id="authMsg" class="auth-note" role="status"></p>
         </div>
-        <div id="recaptcha-container"></div>
     </div>
 </div>
 
@@ -821,7 +828,7 @@ async function api(path, body, again = 0) {
     return j;
 }
 function setWallet(kesString) { wallet = Number(kesString); updateUI(); }
-async function refreshWallet() { try { const w = await api('/api/wallet'); setWallet(w.balanceKES); savedPhone = w.phone; withdrawPending = w.withdrawPendingKES; breakUntil = w.breakUntil; showBreak(); updateWithdrawBtns(); } catch (e) {} }
+async function refreshWallet() { try { const w = await api('/api/wallet'); setWallet(w.balanceKES); savedPhone = w.phone; withdrawPending = w.withdrawPendingKES; breakUntil = w.breakUntil; showBreak(); updateWithdrawBtns(); setup(w); } catch (e) {} }
 function updateWithdrawBtns() {
     const p = !!withdrawPending;
     $('qaWdLabel').textContent = p ? 'Processing' : 'Withdraw';
@@ -829,7 +836,7 @@ function updateWithdrawBtns() {
     $('accPending').textContent = fmt(Number(withdrawPending) || 0);
 }
 
-/* ---------- Sign in (Firebase: email or phone) ---------- */
+/* ---------- Sign in: one account has one email and one phone number, and either can be typed ---------- */
 function showAuth() { $('authOverlay').style.display = 'grid'; }
 window.onAuthChanged = function (user) {
     $('authLoading').style.display = 'none';
@@ -837,7 +844,7 @@ window.onAuthChanged = function (user) {
         $('authOverlay').style.display = 'none';
         const name = user.email || user.phoneNumber || 'Signed in';
         $('accountLabel').textContent = $('walletAccount').textContent = name;
-        $('avatar').textContent = user.email ? name[0].toUpperCase() : '☎'; $('pwRow').style.display = user.email ? '' : 'none';
+        $('avatar').textContent = name[0].toUpperCase(); $('pwRow').style.display = user.email ? '' : 'none';
         if (activeMode === 'bets') loadHistory();
         if (!window.signingUp) refreshWallet();
         gSync();
@@ -845,6 +852,7 @@ window.onAuthChanged = function (user) {
         lexReset(); gSignedOut();
         wallet = 0; savedPhone = null; withdrawPending = null; updateUI(); updateWithdrawBtns();
         $('accountLabel').textContent = 'Not signed in'; breakUntil = null; showBreak(); hist = null; drawHistory(); switchMode('home');
+        setupStep = null; $('paneSetup').style.display = 'none'; $('paneEmail').style.display = 'block'; authMsg('');
         $('authForms').style.display = 'block';
         showAuth();
     }
@@ -861,19 +869,11 @@ const AUTH_ERRORS = {
     'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.', 'auth/user-not-found': 'No account with that email.',
     'auth/invalid-email': 'Enter a valid email.', 'auth/email-already-in-use': 'That email already has an account. Sign in instead.',
     'auth/weak-password': 'Use a password of at least 6 characters.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes.',
-    'auth/invalid-phone-number': 'Enter a valid phone number.', 'auth/invalid-verification-code': 'That code is wrong.', 'auth/code-expired': 'The code expired. Send a new one.',
     'auth/network-request-failed': 'No internet connection.', 'auth/operation-not-allowed': 'This sign-in method is not turned on in Firebase.',
-    'auth/unauthorized-domain': 'Add this website to Authorized domains in Firebase.', 'auth/billing-not-enabled': 'Phone sign-in needs the Firebase Blaze plan.',
-    'auth/quota-exceeded': 'SMS limit reached. Try later.', 'auth/captcha-check-failed': 'Security check failed. Reload and try again.'
+    'auth/unauthorized-domain': 'Add this website to Authorized domains in Firebase.',
 };
 function authMsg(t, bad) { const m = $('authMsg'); m.textContent = t || ''; m.style.color = bad ? 'var(--danger)' : 'var(--success)'; }
 function authBusy(on) { document.querySelectorAll('#authOverlay button').forEach(b => b.disabled = on); }
-function authTab(mode) {
-    $('paneEmail').style.display = mode === 'email' ? 'block' : 'none';
-    $('panePhone').style.display = mode === 'phone' ? 'block' : 'none';
-    $('tabEmail').classList.toggle('active', mode === 'email'); $('tabPhone').classList.toggle('active', mode === 'phone');
-    authMsg('');
-}
 async function authRun(fn) {
     authBusy(true); authMsg('');
     try { await fn(); } catch (e) { authMsg(AUTH_ERRORS[e.code] || e.message || 'Something went wrong.', true); }
@@ -883,14 +883,24 @@ let signupMode = false;
 function authToggleMode() {
     signupMode = !signupMode;
     $('paneEmail').classList.toggle('signup', signupMode);
+    $('authWhoLabel').textContent = signupMode ? 'Email' : 'Email or phone number';
     $('authPass').autocomplete = signupMode ? 'new-password' : 'current-password';
     $('authEmailBtn').textContent = signupMode ? 'Create account' : 'Sign in';
     $('authModeLink').textContent = signupMode ? 'Already have an account? Sign in' : 'New here? Create an account';
     authMsg('');
 }
 const authEmailGo = () => authRun(async () => {
-    const email = $('authEmail').value.trim(), pass = $('authPass').value;
-    if (!signupMode) { await window.fbApi.email(false, email, pass); return; }
+    let email = $('authEmail').value.trim();
+    const pass = $('authPass').value;
+    if (!signupMode) {
+        if (!email.includes('@')) {
+            const n = kePhone(email); if (!n) throw new Error('Type your email, or a phone number like 0712345678.');
+            if (!pass) throw new Error('Type your password.');
+            email = (await api('/api/login', { phone: n, password: pass })).email;
+        }
+        await window.fbApi.email(false, email, pass); return;
+    }
+    if (!email.includes('@')) throw new Error('Enter a valid email.');
     const phone = kePhone($('authSignupPhone').value);
     if (!phone) throw new Error('Enter your M-Pesa number, like 0712345678.');
     if (pass.length < 6) throw new Error('Use a password of at least 6 characters.');
@@ -898,24 +908,54 @@ const authEmailGo = () => authRun(async () => {
     window.signingUp = true;
     try {
         await window.fbApi.email(true, email, pass);
-        try { await api('/api/profile', { phone }); }
-        catch (e) { toast('Account created, but your number was not saved: ' + e.message, 'error', 7000); }
+        $('setupPhone').value = $('authSignupPhone').value; setupError = '';
+        try { await api('/api/profile', { phone }); } catch (e) { setupError = e.message; }     // the next screen asks again
     } finally { window.signingUp = false; }
     await new Promise(r => setTimeout(r, 300));
     refreshWallet();
 });
 const authForgot = () => authRun(async () => {
-    const e = $('authEmail').value.trim(); if (!e) throw new Error('Type your email first.');
+    const e = $('authEmail').value.trim(); if (!e) throw new Error('Type your email or phone number first.');
+    if (!e.includes('@')) { await api('/api/forgot', { phone: e }); authMsg('If that number has an account, we sent a password link to its email.'); return; }
     await window.fbApi.reset(e); authMsg('Password reset email sent. Check your inbox.');
 });
-const authPhoneGo = () => authRun(async () => {
-    const n = kePhone($('authPhone').value); if (!n) throw new Error('Enter a Kenyan number, like 0712345678.');
-    await window.fbApi.phoneSend(n); $('authCodeBox').style.display = 'grid'; authMsg('Code sent by SMS to ' + n + '.');
+/* Every account needs a number and a confirmed email before the games open. */
+let setupStep = null, setupError = '', againAt = 0, againTimer = 0;
+function setup(w) {
+    const step = !w.phone ? 'phone' : w.needCode ? 'code' : null;
+    if (step === setupStep) return;
+    setupStep = step;
+    if (!step) { $('authOverlay').style.display = 'none'; return; }
+    document.querySelectorAll('.modal.open').forEach(m => closeDialog(m.id));
+    $('authForms').style.display = $('paneSetup').style.display = 'block'; $('paneEmail').style.display = 'none';
+    $('setupPhoneForm').style.display = step === 'phone' ? '' : 'none'; $('setupCodeForm').style.display = $('codeAgain').style.display = step === 'code' ? '' : 'none';
+    $('setupTitle').textContent = step === 'phone' ? 'Add your M-Pesa number' : 'Check your email';
+    $('setupText').textContent = step === 'phone' ? 'Your account needs one phone number. Deposits and withdrawals use it, and you can sign in with it.'
+        : 'We are sending a code to ' + w.email + '. Look in spam too.';
+    authMsg(setupError, true); setupError = '';
+    showAuth();
+    if (step === 'code') { $('authCode').value = ''; setupSend(); }
+}
+const setupPhoneGo = () => authRun(async () => {
+    const phone = kePhone($('setupPhone').value); if (!phone) throw new Error('Enter your M-Pesa number, like 0712345678.');
+    await api('/api/profile', { phone }); await afterSetup();
 });
-const authCodeGo = () => authRun(async () => {
-    const code = $('authCode').value.trim(); if (!code) throw new Error('Type the code from the SMS.');
-    await window.fbApi.phoneVerify(code);
-});
+const setupSend = () => authRun(async () => {
+    const r = await api('/api/email/send', {});
+    if (r.done) return afterSetup();
+    againAt = Date.now() + r.waitMs; clearInterval(againTimer); againTimer = setInterval(againTick, 1000);
+    if (r.sent) authMsg('Code sent.');
+}).then(againTick);
+function againTick() {
+    const s = Math.ceil((againAt - Date.now()) / 1000), b = $('codeAgain');
+    b.disabled = s > 0; b.textContent = s > 0 ? 'Send a new code in ' + s + 's' : 'Send a new code';
+    if (s <= 0) clearInterval(againTimer);
+}
+const setupCodeGo = () => authRun(async () => {
+    await api('/api/email/confirm', { code: $('authCode').value }); await afterSetup();
+    if (!setupStep) toast('Your account is ready.', 'success', 4000);
+}).then(againTick);
+async function afterSetup() { await new Promise(r => setTimeout(r, 300)); await refreshWallet(); }
 
 let wallet = 0;
 let savedPhone = null, withdrawPending = null, breakUntil = null;
@@ -1938,7 +1978,7 @@ document.addEventListener('visibilitychange', () => {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithPhoneNumber, RecaptchaVerifier, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const app = initializeApp({
   apiKey: "AIzaSyC3EsZVnlWkZY85kE9wMnt-zC1qE7NcaEM",
   authDomain: "syntheticindexchart-cbc29.firebaseapp.com",
@@ -1946,18 +1986,10 @@ const app = initializeApp({
   appId: "1:837852201926:web:1077ff301317932c97e8c7"
 });
 const auth = getAuth(app);
-let confirmation = null, recaptcha = null;
 window.fbAuth = auth;
 window.fbApi = {
   email: (create, email, pass) => create ? createUserWithEmailAndPassword(auth, email, pass) : signInWithEmailAndPassword(auth, email, pass),
   reset: email => sendPasswordResetEmail(auth, email),
-  phoneSend: async phone => {
-    try {
-      if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
-      confirmation = await signInWithPhoneNumber(auth, phone, recaptcha);
-    } catch (e) { try { recaptcha && recaptcha.clear(); } catch (x) {} recaptcha = null; throw e; }
-  },
-  phoneVerify: code => { if (!confirmation) throw new Error('Send the code first.'); return confirmation.confirm(code); },
   signOut: () => signOut(auth)
 };
 onAuthStateChanged(auth, u => window.onAuthChanged && window.onAuthChanged(u));
