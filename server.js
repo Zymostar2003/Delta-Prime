@@ -320,7 +320,7 @@ const routes = {
     const j = await daraja('/mpesa/stkpush/v1/processrequest', {
       BusinessShortCode: DARAJA.shortcode, Password: stkPassword(ts), Timestamp: ts, TransactionType: DARAJA.txnType,
       Amount: amt / 100, PartyA: phone, PartyB: DARAJA.partyB, PhoneNumber: phone,
-      CallBackURL: DARAJA.publicUrl + '/api/mpesa/callback/' + CALLBACK_SECRET, AccountReference: 'CARD77', TransactionDesc: 'Wallet top-up' });
+      CallBackURL: DARAJA.publicUrl + '/api/mpesa/callback/' + CALLBACK_SECRET, AccountReference: 'BINGBET', TransactionDesc: 'Wallet top-up' });
     if (String(j.ResponseCode) !== '0' || !j.CheckoutRequestID) {
       console.error('STK push rejected:', j.errorCode || j.ResponseCode, j.errorMessage || j.ResponseDescription);
       lastStk = { at: new Date().toISOString(), stage: 'push', code: j.errorCode || j.ResponseCode, desc: j.errorMessage || j.ResponseDescription };
