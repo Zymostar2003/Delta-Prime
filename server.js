@@ -267,7 +267,7 @@ const routes = {
         ) b ORDER BY t DESC LIMIT 50`, [p.id]),
       db.query(`SELECT * FROM (
           (SELECT l.t, l.type, l.amount, coalesce(w.status, 'done') AS status FROM card77.ledger l LEFT JOIN card77.withdrawals w ON w.id = l.ref AND l.type = 'withdraw_hold'
-            WHERE l.player_id = $1 AND l.type NOT IN ('stake', 'win') ORDER BY l.id DESC LIMIT 50)
+            WHERE l.player_id = $1 AND l.type NOT IN ('stake', 'win', 'stake_back') ORDER BY l.id DESC LIMIT 50)
           UNION ALL
           (SELECT created_at, 'deposit', amount, status FROM card77.deposits WHERE player_id = $1 AND status <> 'paid' ORDER BY created_at DESC LIMIT 20)
         ) m ORDER BY t DESC LIMIT 50`, [p.id])]);

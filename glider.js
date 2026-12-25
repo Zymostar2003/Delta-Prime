@@ -179,6 +179,22 @@ module.exports = function glider({ auth, canPlay, readBody, fail, kes, minStake,
       return view([bet], p.id);
     },
 
+    /* until take-off a bet can be taken back. The bet is removed, so the box is free again; the ledger keeps both entries. */
+    'POST /api/glider/cancel': async (req) => {
+      const at = Date.now();
+      const p = await auth(req, true), body = await readBody(req), n = body.n, slot = slotOf(body);
+      if (!Number.isSafeInteger(n)) fail(400, 'Bet not found.');
+      const gone = await db.tx(async c => {
+        const b = (await c.query(`DELETE FROM card77.glider_bets b USING card77.glider_rounds r
+          WHERE r.n = b.round_n AND b.round_n = $1 AND b.player_id = $2 AND b.slot = $3 AND b.status = 'open' AND r.starts_at > $4 RETURNING b.stake`, [n, p.id, slot, at])).rows[0];
+        if (b) await db.post(c, p.id, 'stake_back', b.stake, 'glider:' + n);
+        return b;
+      });
+      if (gone) push();
+      const b = gone ? null : await resolve(n, p.id, slot, at, false);     // too late: say how the bet stands
+      return view(b ? [b] : [], p.id);
+    },
+
     'POST /api/glider/cashout': async (req) => {
       const at = Date.now();        // the moment the request arrived, before any waiting
       const p = await auth(req, true), body = await readBody(req), n = body.n;
