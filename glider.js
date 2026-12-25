@@ -67,7 +67,7 @@ module.exports = function glider({ auth, readBody, fail, kes, minStake, maxStake
   async function history(r, phase) {
     const upTo = phase === 'crash' ? r.n : r.n - 1, key = String(upTo);
     if (hist.key !== key) {
-      const [rows, top] = await Promise.all([db.query('SELECT crash100 FROM card77.glider_rounds WHERE n <= $1 ORDER BY n DESC LIMIT 24', [upTo]),
+      const [rows, top] = await Promise.all([db.query('SELECT crash100 FROM card77.glider_rounds WHERE n <= $1 ORDER BY n DESC LIMIT 40', [upTo]),
         db.query("SELECT player_id, stake, out100, paid FROM card77.glider_bets WHERE status = 'won' ORDER BY out100 DESC LIMIT 10")]);
       hist = { key, rows: rows.rows.map(x => x.crash100), top: top.rows.map(b => ({ who: mask(b.player_id), stakeKES: kes(b.stake), outX: xs(b.out100), paidKES: kes(b.paid) })) };
     }
