@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1511">
 <title>Delta Prime</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f3a2b'/%3E%3Cpath d='M16 7 26 25H6z' fill='none' stroke='%23f2c14b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%230f3a2b'/%3E%3Cg transform='translate(6 5) scale(.75)'%3E%3Cpath d='M24 4 3 42l12-7 9-17z' fill='%23ffe08a'/%3E%3Cpath d='M24 4l21 38-12-7-9-17z' fill='%23c47a10'/%3E%3Cpath d='M3 42h42l-12-7H15z' fill='%23f2b632'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
@@ -72,7 +72,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .balance { flex: 1; min-width: 0; text-align: left; line-height: 1.2; border-radius: var(--r-s); min-height: 44px; }
 .balance small { display: block; font-size: .78rem; color: var(--text-muted); }
 .balance b { font-size: 1.22rem; font-weight: 700; white-space: nowrap; }
-.wallet .btn { padding: 0 13px; font-size: .94rem; }
+.wallet .btn { padding: 0 15px; font-size: .94rem; }
+.btn-dep { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); border-radius: 22px; font-weight: 700; }
+.btn-dep:hover:not(:disabled) { background: var(--gold-press); }
 
 /* ---------- game layout ---------- */
 .stage { width: 100%; max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(24px + env(safe-area-inset-bottom, 0px)); }
@@ -148,6 +150,63 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .string-card.shake { animation: shake .35s ease; }
 .diff-char { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @keyframes shake { 25% { translate: -5px; } 50% { translate: 5px; } 75% { translate: -3px; } }
+
+/* ---------- pages: home, history, account ---------- */
+.art-word { font-family: var(--font); font-weight: 800; font-stretch: 112%; font-style: italic; stroke-width: 9px; stroke-linejoin: round; paint-order: stroke; letter-spacing: -.5px; }
+.page { display: none; }
+.page.active { display: block; }
+.page.narrow { max-width: 640px; margin: 0 auto; }
+.sec { font-size: 1.15rem; margin: 22px 0 10px; }
+.hero { position: relative; display: block; width: 100%; height: 190px; border-radius: 22px; overflow: hidden; text-align: left; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+.hero-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-text { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 20px; background: linear-gradient(90deg, rgba(24,8,66,.82), rgba(24,8,66,.28) 52%, transparent 70%); }
+.hero-text b { font-size: 2rem; font-weight: 800; font-stretch: 116%; line-height: 1.1; }
+.hero-text > span { max-width: 11.5em; color: #f1ddff; line-height: 1.3; margin: 4px 0 14px; }
+.hero-text i { font-style: normal; font-weight: 700; padding: 9px 20px; border-radius: 22px; background: var(--gold); color: var(--gold-ink); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; align-items: start; }
+.tile { text-align: left; line-height: 1.3; }
+.tile svg { width: 100%; height: auto; aspect-ratio: 1; border-radius: 22px; overflow: hidden; margin-bottom: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .18s ease; }
+.tile:hover svg, .hero:hover { filter: brightness(1.07); }
+.tile:active svg { transform: scale(.97); }
+.tile:focus-visible { outline: 0; } .tile:focus-visible svg { outline: 3px solid var(--gold); outline-offset: 3px; }
+.tile b, .tile small { display: block; padding: 0 4px; }
+.tile small { color: var(--text-muted); font-size: .88rem; }
+.safe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .9rem; color: var(--text-muted); }
+.safe p { flex: 1 1 200px; } .safe b { color: var(--text); }
+.age { flex: none; display: inline-grid; place-items: center; min-width: 40px; height: 40px; border-radius: 10px; background: #c22f22; color: #fff; font-weight: 800; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+.who { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.who b, .who div span { display: block; line-height: 1.35; } .who b { font-size: 1.12rem; } .who div { min-width: 0; } .who div span { color: var(--text-muted); overflow-wrap: anywhere; }
+.avatar { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(140deg, #ffe08a, #e09a1c); color: var(--gold-ink); font-size: 1.4rem; font-weight: 800; }
+.purse { padding: 14px; margin-top: 12px; display: grid; gap: 12px; }
+.purse-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.purse-row > div { background: var(--raised); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.purse small { display: block; color: var(--text-muted); font-size: .82rem; }
+.purse b { font-size: 1.4rem; font-weight: 800; color: var(--gold); overflow-wrap: anywhere; } .purse b.dim { color: var(--text); }
+.purse .btn { min-height: 52px; border-radius: 14px; font-size: 1.02rem; }
+.cap { font-size: .92rem; color: var(--text-muted); font-weight: 600; margin: 22px 4px 8px; }
+.list { overflow: hidden; }
+.list button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 14px; text-align: left; }
+.list button + button { border-top: 1px solid var(--line); }
+.list button:hover { background: var(--raised); }
+.list button:focus-visible { outline-offset: -3px; border-radius: 18px; }
+.list i { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; background: var(--raised); color: var(--gold); }
+.list button:hover i { background: var(--line); }
+.list span { flex: 1; min-width: 0; line-height: 1.35; } .list b, .list small { display: block; }
+.list small { color: var(--text-muted); font-size: .88rem; }
+.go { color: var(--text-muted); width: 18px; height: 18px; }
+.warn { border-color: #6b3529; } .warn b, .warn i { color: var(--danger); }
+.signout { margin-top: 18px; min-height: 52px; border-radius: 16px; background: var(--surface); }
+.legal { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 22px 0 6px; color: var(--text-muted); font-size: .9rem; }
+.break-note { margin-top: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid #6b3529; background: #2a1712; color: #ffc7ba; font-size: .94rem; }
+.rows { display: grid; gap: 8px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; font-variant-numeric: tabular-nums; }
+.row > :nth-child(even) { text-align: right; } .row small { color: var(--text-muted); font-size: .86rem; } .row .plus { color: var(--success); }
+.rows-empty { text-align: center; color: var(--text-muted); padding: 42px 16px; }
+.days { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.days button[aria-pressed=true] { border-color: var(--gold); background: var(--line); }
+.back { display: none; }
+.dock { display: none; }
 
 /* ---------- glider ---------- */
 #viewGlider { --g-line: #26282b; --g-box: #1a1c1e; --g-in: #0d0e0f; --low: #4db5f5; --mid: #a47bff; --high: #ff5cae; position: relative; gap: 8px; }
@@ -241,7 +300,8 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 @keyframes gdot { 0%, 70%, 100% { opacity: .35; transform: scale(.8); } 35% { opacity: 1; transform: scale(1.9); } }
 body.in-glider { background: #0a0b0c; }
 body.in-glider .topbar { background: #131516; border-color: #26282b; }
-body.in-glider .recent { display: none; }
+.recent { display: none; }
+body[data-view=lexicon] .recent, body[data-view=vault] .recent { display: block; }
 
 /* ---------- vault ---------- */
 .vault-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
@@ -286,16 +346,6 @@ body.in-glider .recent { display: none; }
 .wallet-note { font-size: .92rem; color: var(--text-muted); }
 .account { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); margin-top: 18px; padding-top: 10px; }
 .account span { min-width: 0; overflow-wrap: anywhere; }
-.menu-overlay { position: fixed; inset: 0; z-index: 210; background: rgba(3,9,6,.72); visibility: hidden; opacity: 0; transition: opacity .2s, visibility .2s; }
-.menu-overlay.open { visibility: visible; opacity: 1; }
-.menu-drawer { position: absolute; inset: 0 0 0 auto; width: min(340px, 88vw); overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); padding: 10px 18px 24px; transform: translateX(100%); transition: transform .22s ease-out; }
-.menu-overlay.open .menu-drawer { transform: none; }
-.menu-drawer .modal-head { margin-bottom: 6px; }
-.menu-drawer .modal-head .icon-btn { margin-top: 0; margin-bottom: 0; }
-.menu-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; text-align: left; border-bottom: 1px solid var(--line); font-weight: 600; line-height: 1.3; }
-.menu-item small { display: block; font-size: .86rem; font-weight: 400; color: var(--text-muted); }
-.menu-item .icon { color: var(--gold); }
-.menu-item:hover span { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- sign in ---------- */
 .auth-overlay { position: fixed; inset: 0; z-index: 350; display: grid; grid-template-rows: auto 1fr; background: var(--bg); overflow-y: auto; }
@@ -336,9 +386,27 @@ body.in-glider .recent { display: none; }
     .sky { height: 170px; }
     .sky-x { font-size: 3.4rem; }
 }
-@media (max-width: 859px) { body.in-glider .wallet { display: none; } .gl-dep.on { display: block; } body.in-glider .stage { padding: 8px 8px 24px; } }
+@media (max-width: 859px) {
+    .topbar { position: sticky; top: 0; z-index: 50; grid-template-columns: 1fr auto; min-height: 60px; }
+    .topbar .tabs, .topbar .icon-btn { display: none; }
+    .brand span { display: inline; }
+    .wallet { grid-column: auto; border: 0; }
+    .wallet .balance { text-align: right; }
+    .wallet .cur { display: none; }
+    .brand { font-size: 1rem; gap: 8px; }
+    .stage { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    .dock { position: fixed; z-index: 60; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
+    .dock button { display: grid; justify-items: center; gap: 2px; padding: 5px 0; font-size: .8rem; font-weight: 600; color: var(--text-muted); border-radius: 12px; }
+    .dock .icon { width: 24px; height: 24px; }
+    .dock .active { color: var(--gold); }
+    body.in-game .dock, body.in-game .brand { display: none; }
+    body.in-game .back { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; font-size: 1.08rem; justify-self: start; }
+    .back .icon { width: 38px; height: 38px; padding: 9px; border-radius: 12px; background: var(--raised); }
+    body.in-game .stage { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+    body.in-glider .wallet { display: none; } .gl-dep.on { display: block; } body.in-glider .topbar { min-height: 52px; } body.in-glider .stage { padding: 8px 8px 24px; }
+}
 @media (max-width: 400px) { .gl-bar { gap: 6px; } .gl-modes button { padding: 0 9px; font-size: .86rem; } .gl-dep { padding: 0 11px; } .gl-bal { font-size: 1rem; } .gl-dep.on { font-size: .86rem; } .gl-bal:has(+ .on) small { display: none; } }
-@media (max-width: 374px) { .wallet .btn .icon { display: none; } .wallet .btn { padding: 0 9px; font-size: .88rem; } .balance b { font-size: 1.05rem; } .tabs { gap: 15px; } }
+@media (max-width: 374px) { .brand span { display: none; } .wallet .btn { padding: 0 9px; font-size: .88rem; } .balance b { font-size: 1.05rem; } }
 
 /* ---------- tablets and desktop ---------- */
 @media (min-width: 560px) {
@@ -380,6 +448,9 @@ body.in-glider .recent { display: none; }
     .fan { scale: 2; margin-bottom: 60px; }
     .auth-brand { font-size: 2.6rem; }
     .toast-stack { top: 84px; }
+    .tiles { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .hero { height: 300px; } .hero-text { padding: 0 44px; } .hero-text b { font-size: 3.2rem; } .hero-text > span { font-size: 1.15rem; margin: 6px 0 20px; }
+    .topbar > .icon-btn.active { background: var(--raised); color: var(--gold); }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
@@ -389,10 +460,75 @@ body.in-glider .recent { display: none; }
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <linearGradient id="gGoldA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset="1" stop-color="#f2b632"/></linearGradient>
+        <linearGradient id="gGoldB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e09a1c"/><stop offset="1" stop-color="#a8640a"/></linearGradient>
+        <linearGradient id="gDusk" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#1c0f52"/><stop offset=".42" stop-color="#7a2596"/><stop offset=".74" stop-color="#f0574f"/><stop offset="1" stop-color="#ffb347"/></linearGradient>
+        <radialGradient id="gSun"><stop offset="0" stop-color="#fff6d8"/><stop offset=".28" stop-color="#ffe08a" stop-opacity=".95"/><stop offset="1" stop-color="#ff9a4d" stop-opacity="0"/></radialGradient>
+        <linearGradient id="gTrail" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient>
+        <linearGradient id="gWing" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9c4f5"/></linearGradient>
+        <linearGradient id="gWordW" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd76a"/></linearGradient>
+        <radialGradient id="gLex" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#2fd38f"/><stop offset=".5" stop-color="#0d7a50"/><stop offset="1" stop-color="#03291b"/></radialGradient>
+        <linearGradient id="gCardF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e7dcbd"/></linearGradient>
+        <linearGradient id="gCardB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a5c"/><stop offset="1" stop-color="#a81441"/></linearGradient>
+        <radialGradient id="gVlt" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#3aa0ff"/><stop offset=".5" stop-color="#173fb0"/><stop offset="1" stop-color="#070b33"/></radialGradient>
+        <linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f9ff"/><stop offset=".45" stop-color="#93a6cf"/><stop offset="1" stop-color="#3d4d80"/></linearGradient>
+        <linearGradient id="gSteel2" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#dfe8ff"/><stop offset="1" stop-color="#4a5c94"/></linearGradient>
+        <radialGradient id="gMem" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#ff7ad9"/><stop offset=".45" stop-color="#8b2be0"/><stop offset="1" stop-color="#1d0750"/></radialGradient>
+        <radialGradient id="gGlow"><stop offset="0" stop-color="#ffe9a3" stop-opacity=".95"/><stop offset="1" stop-color="#ffd35c" stop-opacity="0"/></radialGradient>
+    </defs>
+    <symbol id="a-mark" viewBox="0 0 48 48"><path d="M24 4 3 42l12-7 9-17z" fill="url(#gGoldA)"/><path d="M24 4l21 38-12-7-9-17z" fill="url(#gGoldB)"/><path d="M3 42h42l-12-7H15z" fill="#f2b632"/></symbol>
+    <symbol id="a-star" viewBox="-10 -10 20 20"><path d="M0-10Q1.500-1.500 10 0 1.500 1.500 0 10-1.500 1.500-10 0-1.500-1.500 0-10z" fill="#fff"/></symbol>
+    <symbol id="a-craft" viewBox="-60 -50 130 100">
+        <path d="M66 0-36-42-16 0z" fill="url(#gWing)"/><path d="M27-16-4-29l10 29h22z" fill="#ff3f6e"/>
+        <path d="M66 0-46 34-16 0z" fill="url(#gGoldA)"/><path d="M22 13.300-8 22.600 6 0h22z" fill="#c21a55"/>
+        <path d="M66 0-46 34-32 18z" fill="#8a3f12" opacity=".35"/>
+        <path d="M68 0Q44-10 4-6L-24 0 4 6Q44 9 68 0z" fill="#2b1160"/><path d="M52-1.500Q42-8 24-6l-4 5z" fill="#8ff0ff"/><path d="M46-3Q40-6 30-5.500" stroke="#fff" stroke-width="1.600" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="art-glider" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="-300" width="800" height="200" fill="url(#gDusk)"/>
+        <circle cx="150" cy="118" r="78" fill="url(#gSun)"/><circle cx="150" cy="118" r="20" fill="#fff3cf"/>
+        <g fill="#fff"><use href="#a-star" x="24" y="20" width="12" height="12"/><use href="#a-star" x="72" y="12" width="7" height="7"/><use href="#a-star" x="172" y="24" width="9" height="9"/><use href="#a-star" x="14" y="66" width="7" height="7"/></g>
+        <g fill="#ff9b7a" opacity=".55"><ellipse cx="34" cy="150" rx="60" ry="17"/><ellipse cx="170" cy="156" rx="62" ry="16"/></g>
+        <path d="M-10 158Q50 146 92 92l8 9Q58 160-10 166z" fill="url(#gTrail)"/><path d="M-6 178Q56 156 97 106l3 4Q62 164-6 182z" fill="url(#gTrail)" opacity=".5"/>
+        <use href="#a-craft" x="-60" y="-50" width="130" height="100" transform="translate(112 78) rotate(-27) scale(1.140)"/>
+        <g fill="#5d1670"><ellipse cx="20" cy="194" rx="70" ry="28" opacity=".8"/><ellipse cx="130" cy="200" rx="86" ry="30" opacity=".9"/></g>
+        <text x="100" y="181" text-anchor="middle" class="art-word" fill="url(#gWordW)" stroke="#3b0c52" font-size="39">GLIDER</text></symbol>
+    <symbol id="art-lexicon" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="-300" width="800" height="200" fill="url(#gLex)"/>
+        <g fill="#fff" opacity=".07"><path d="M100 84 60-20h26zM100 84 114-20h26zM100 84 220 20v34zM100 84-20 20v34zM100 84 220 100v40zM100 84-20 100v40z"/></g>
+        <circle cx="100" cy="80" r="76" fill="url(#gGlow)" opacity=".7"/>
+        <g stroke="#fff" stroke-width="3.500"><g transform="rotate(-24 100 170)"><rect x="70" y="28" width="60" height="86" rx="9" fill="url(#gCardB)"/><path d="M100 54l17 31H83z" fill="none" stroke-opacity=".5"/></g>
+        <g transform="rotate(24 100 170)"><rect x="70" y="28" width="60" height="86" rx="9" fill="url(#gCardB)"/><path d="M100 54l17 31H83z" fill="none" stroke-opacity=".5"/></g></g>
+        <rect x="67" y="22" width="66" height="96" rx="10" fill="#03291b" opacity=".35" transform="translate(3 5)"/><rect x="67" y="20" width="66" height="96" rx="10" fill="url(#gCardF)" stroke="#fff" stroke-width="2"/>
+        <use href="#a-mark" x="77" y="43" width="46" height="46"/><g fill="#0d7a50" font-weight="800" font-size="13"><text x="74" y="36">D</text><text x="-126" y="-100" transform="rotate(180)">D</text></g>
+        <use href="#a-star" x="26" y="26" width="16" height="16"/><use href="#a-star" x="160" y="18" width="12" height="12"/><use href="#a-star" x="122" y="12" width="18" height="18"/>
+        <text x="100" y="179" text-anchor="middle" class="art-word" fill="url(#gWordW)" stroke="#03291b" font-size="32">LEXICON</text></symbol>
+    <symbol id="art-vault" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="-300" width="800" height="200" fill="url(#gVlt)"/>
+        <g fill="#bfe0ff" opacity=".1"><path d="M100 80 70-20h20zM100 80 120-20h26zM100 80 220 30v36zM100 80-20 40v26zM100 80 220 120v24zM100 80-20 110v34z"/></g>
+        <circle cx="102" cy="85" r="68" fill="#04072a" opacity=".5"/><circle cx="100" cy="80" r="67" fill="url(#gSteel)"/><circle cx="100" cy="80" r="56" fill="url(#gSteel2)"/><circle cx="100" cy="80" r="49" fill="#13225f"/><circle cx="100" cy="80" r="49" fill="url(#gGlow)" opacity=".28"/>
+        <g fill="#2a3870"><circle cx="100" cy="18.500" r="3.600"/><circle cx="143.500" cy="36.500" r="3.600"/><circle cx="161.500" cy="80" r="3.600"/><circle cx="143.500" cy="123.500" r="3.600"/><circle cx="100" cy="141.500" r="3.600"/><circle cx="56.500" cy="123.500" r="3.600"/><circle cx="38.500" cy="80" r="3.600"/><circle cx="56.500" cy="36.500" r="3.600"/></g>
+        <g stroke="url(#gGoldA)" stroke-width="8" stroke-linecap="round"><path d="M100.010 40v80M65.400 60l69.200 40M65.400 100l69.200-40"/></g><g fill="url(#gGoldA)"><circle cx="100" cy="40" r="8"/><circle cx="100" cy="120" r="8"/><circle cx="65.400" cy="60" r="8"/><circle cx="134.600" cy="100" r="8"/><circle cx="65.400" cy="100" r="8"/><circle cx="134.600" cy="60" r="8"/></g>
+        <circle cx="100" cy="80" r="21" fill="url(#gGoldB)"/><path d="M88 71h24l6 8-18 17-18-17z" fill="#46e0ff"/><path d="M88 71l5 8 7 17-18-17z" fill="#1799d8"/><path d="M93 79h14l-7 17z" fill="#a8f4ff"/><path d="M112 71l-5 8h11z" fill="#dcfbff"/>
+        <use href="#a-star" x="136" y="20" width="22" height="22"/><use href="#a-star" x="20" y="22" width="12" height="12"/>
+        <text x="100" y="181" text-anchor="middle" class="art-word" fill="url(#gWordW)" stroke="#070b33" font-size="42">VAULT</text></symbol>
+    <symbol id="art-memory" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="-300" width="800" height="200" fill="url(#gMem)"/>
+        <g stroke="#ffd0f4" stroke-opacity=".5" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" fill="none"><path d="M30 118Q60 20 104 72T176 34"/></g>
+        <g font-weight="800" font-size="19" text-anchor="middle" fill="#4a1590"><g transform="rotate(-14 42 48)" opacity=".85"><rect x="12" y="31" width="60" height="34" rx="9" fill="#f1e4ff"/><text x="42" y="55">K7F</text></g><g transform="rotate(12 160 44)" opacity=".85"><rect x="131" y="27" width="58" height="34" rx="9" fill="#f1e4ff"/><text x="160" y="51">K1F</text></g><g transform="rotate(10 38 122)" opacity=".8"><rect x="9" y="106" width="58" height="33" rx="9" fill="#d8bbff"/><text x="38" y="129">R7F</text></g><g transform="rotate(-10 164 120)" opacity=".8"><rect x="135" y="104" width="58" height="33" rx="9" fill="#d8bbff"/><text x="164" y="127">K7E</text></g></g>
+        <circle cx="100" cy="84" r="66" fill="url(#gGlow)"/><g transform="rotate(-5 100 84)"><rect x="54" y="60" width="92" height="52" rx="13" fill="#7a3a06" opacity=".5" transform="translate(2 5)"/><rect x="54" y="58" width="92" height="52" rx="13" fill="url(#gGoldA)" stroke="#fff" stroke-width="3"/><text x="100" y="95" text-anchor="middle" font-weight="800" font-size="31" fill="#4a1590">K7F</text></g>
+        <use href="#a-star" x="138" y="46" width="20" height="20"/><use href="#a-star" x="44" y="80" width="13" height="13"/>
+        <text x="100" y="179" text-anchor="middle" class="art-word" fill="url(#gWordW)" stroke="#1d0750" font-size="30">MEMORY</text></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M6 3.500h12V21l-3-2-3 2-3-2-3 2zM9.500 8.500h5M9.500 12.500h5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M10 9v6M14 9v6"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H5v16h5M9.500 12H20M16 8l4 4-4 4"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8.500h15l-4-4M20 15.500H5l4 4"/></symbol>
+    <symbol id="i-glide" viewBox="0 0 24 24"><path d="M21 4 3 10.500l7 3.500 3 7z"/><path d="M10 14 21 4"/></symbol>
     <symbol id="i-delta" viewBox="0 0 24 24"><path d="M12 4 21 20H3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></symbol>
     <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 15.5v-11M7 9l5-5 5 5M5 20h14"/></symbol>
-    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
@@ -402,24 +538,87 @@ body.in-glider .recent { display: none; }
 </svg>
 
 <header class="topbar">
-    <div class="brand" aria-label="Delta Prime"><svg style="color:var(--gold)" aria-hidden="true"><use href="#i-delta"/></svg><span>Delta Prime</span></div>
-    <nav class="tabs" aria-label="Games">
-        <button class="active" id="modeLexicon" aria-current="page" onclick="switchMode('lexicon')">Lexicon</button>
+    <button class="brand" onclick="switchMode('home')" aria-label="Delta Prime, home"><svg aria-hidden="true"><use href="#a-mark"/></svg><span>Delta Prime</span></button>
+    <button class="back" onclick="goBack()" aria-label="Back to games"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span id="viewTitle"></span></button>
+    <nav class="tabs" aria-label="Main">
+        <button class="active" id="modeHome" aria-current="page" onclick="switchMode('home')">Home</button>
         <button id="modeGlider" onclick="switchMode('glider')">Glider</button>
+        <button id="modeLexicon" onclick="switchMode('lexicon')">Lexicon</button>
         <button id="modeVault" onclick="switchMode('vault')">Vault</button>
+        <button id="modeBets" onclick="switchMode('bets')">History</button>
     </nav>
-    <button class="icon-btn" onclick="toggleMenu(true)" aria-label="Open menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+    <button class="icon-btn" id="modeAccount" onclick="switchMode('account')" aria-label="My account"><svg class="icon"><use href="#i-user"/></svg></button>
     <div class="wallet">
         <button class="balance" onclick="quickTx('deposit')" aria-label="Open wallet"><small>Balance</small><b class="money"><span class="cur">KES</span><span id="walletDisplay">0.00</span></b></button>
-        <button class="btn" onclick="quickTx('deposit')"><svg class="icon"><use href="#i-in"/></svg>Deposit</button>
-        <button class="btn btn-quiet" onclick="quickTx('withdraw')"><svg class="icon"><use href="#i-out"/></svg><span id="qaWdLabel">Withdraw</span></button>
+        <button class="btn btn-dep" onclick="quickTx('deposit')">Deposit</button>
     </div>
 </header>
 
+<nav class="dock" aria-label="Main">
+    <button data-m="home" onclick="switchMode('home')"><svg class="icon"><use href="#i-home"/></svg>Home</button>
+    <button data-m="glider" onclick="switchMode('glider')"><svg class="icon"><use href="#i-glide"/></svg>Glider</button>
+    <button data-m="bets" onclick="switchMode('bets')"><svg class="icon"><use href="#i-list"/></svg>History</button>
+    <button data-m="account" onclick="switchMode('account')"><svg class="icon"><use href="#i-user"/></svg>Account</button>
+</nav>
+
 <main class="stage">
 
+    <!-- Home -->
+    <section class="page active" id="viewHome" aria-label="Home">
+        <button class="hero" onclick="switchMode('glider')" aria-label="Play Glider">
+            <svg class="hero-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 360 200" aria-hidden="true"><rect width="360" height="200" fill="url(#gDusk)"/><circle cx="292" cy="128" r="104" fill="url(#gSun)"/><circle cx="292" cy="128" r="25" fill="#fff3cf"/>
+                <use href="#a-star" x="196" y="18" width="12" height="12"/><use href="#a-star" x="330" y="26" width="10" height="10"/><use href="#a-star" x="150" y="36" width="7" height="7"/>
+                <g fill="#ff9b7a" opacity=".5"><ellipse cx="180" cy="172" rx="80" ry="16"/><ellipse cx="340" cy="178" rx="70" ry="16"/></g>
+                <path d="M60 196Q190 178 240 108l9 9Q200 186 60 204z" fill="url(#gTrail)"/><use href="#a-craft" x="-60" y="-50" width="130" height="100" transform="translate(262 88) rotate(-25) scale(1.200)"/>
+                <g fill="#5d1670"><ellipse cx="60" cy="206" rx="130" ry="24" opacity=".7"/><ellipse cx="280" cy="210" rx="130" ry="24" opacity=".85"/></g></svg>
+            <span class="hero-text"><b>Glider</b><span>Cash out before it falls</span><i>Play now</i></span>
+        </button>
+        <p class="break-note" id="homeBreak" hidden></p>
+        <h2 class="sec">Games</h2>
+        <div class="tiles">
+            <button class="tile" onclick="switchMode('glider')"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#art-glider"/></svg><b>Glider</b><small id="tagGlider">Free play</small></button>
+            <button class="tile" onclick="switchMode('lexicon')"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#art-lexicon"/></svg><b>Lexicon</b><small id="tagLexicon">Pick a winning card</small></button>
+            <button class="tile" onclick="switchMode('vault')"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#art-vault"/></svg><b>Vault</b><small>Free practice</small></button>
+            <button class="tile" onclick="startDemo()"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#art-memory"/></svg><b>Memory</b><small>Free practice</small></button>
+        </div>
+        <div class="safe"><span class="age">18+</span><p><b>Adults only.</b> Games of chance can cost you money. Only stake what you can afford to lose.</p><button class="link" onclick="openBreak()">Take a break</button></div>
+    </section>
+
+    <!-- History -->
+    <section class="page narrow" id="viewBets" aria-label="History">
+        <div class="segment"><button id="hBets" class="active" onclick="showHistory('bets')">Bets</button><button id="hMoves" onclick="showHistory('moves')">Transactions</button></div>
+        <div id="histRows" class="rows"></div>
+    </section>
+
+    <!-- Account -->
+    <section class="page narrow" id="viewAccount" aria-label="Account">
+        <div class="box who"><span class="avatar" id="avatar" aria-hidden="true"></span><div><b>My account</b><span id="accountLabel">Not signed in</span></div></div>
+        <div class="box purse">
+            <div class="purse-row"><div><small>Balance (KES)</small><b class="money" id="accBalance">0.00</b></div><div><small>Withdrawing (KES)</small><b class="money dim" id="accPending">0.00</b></div></div>
+            <div class="purse-row"><button class="btn btn-primary" onclick="quickTx('deposit')"><svg class="icon"><use href="#i-in"/></svg>Deposit</button><button class="btn" onclick="quickTx('withdraw')"><svg class="icon"><use href="#i-out"/></svg><span id="qaWdLabel">Withdraw</span></button></div>
+        </div>
+        <p class="break-note" id="accBreak" hidden></p>
+        <h2 class="cap">Wallet</h2>
+        <div class="box list">
+            <button onclick="showHistory('moves'); switchMode('bets')"><i><svg class="icon"><use href="#i-swap"/></svg></i><span><b>Transactions</b><small>Your deposits and withdrawals</small></span><svg class="icon go"><use href="#i-go"/></svg></button>
+            <button onclick="showHistory('bets'); switchMode('bets')"><i><svg class="icon"><use href="#i-list"/></svg></i><span><b>Bet history</b><small>Your real-money bets and results</small></span><svg class="icon go"><use href="#i-go"/></svg></button>
+        </div>
+        <h2 class="cap">Help and security</h2>
+        <div class="box list">
+            <button onclick="openInfoModal()"><i><svg class="icon"><use href="#i-book"/></svg></i><span><b>How it works</b><small>Rules, odds and payouts</small></span><svg class="icon go"><use href="#i-go"/></svg></button>
+            <button onclick="startTutorial()"><i><svg class="icon"><use href="#i-play"/></svg></i><span><b>Memory game tutorial</b><small>Learn it in one round</small></span><svg class="icon go"><use href="#i-go"/></svg></button>
+            <button id="pwRow" onclick="changePassword()"><i><svg class="icon"><use href="#i-lock"/></svg></i><span><b>Change password</b><small>We email you a link</small></span><svg class="icon go"><use href="#i-go"/></svg></button>
+        </div>
+        <h2 class="cap">Play safely</h2>
+        <div class="box list warn">
+            <button onclick="openBreak()"><i><svg class="icon"><use href="#i-pause"/></svg></i><span><b>Take a break</b><small>Lock deposits and money bets for a while</small></span><svg class="icon go"><use href="#i-go"/></svg></button>
+        </div>
+        <button class="btn btn-wide signout" onclick="window.fbApi && window.fbApi.signOut()"><svg class="icon"><use href="#i-exit"/></svg>Sign out</button>
+        <p class="legal"><span class="age">18+</span>Delta Prime is for adults only.</p>
+    </section>
+
     <!-- Lexicon -->
-    <section class="game-view active" id="viewLexicon" aria-label="Lexicon">
+    <section class="game-view" id="viewLexicon" aria-label="Lexicon">
         <div class="board">
             <dl class="facts money-only">
                 <div><dt>Winning cards</dt><dd id="oddsText">5 of 10</dd></div>
@@ -454,7 +653,7 @@ body.in-glider .recent { display: none; }
 
     <!-- Glider -->
     <section class="game-view" id="viewGlider" aria-label="Glider">
-        <div class="gl-load" id="gLoad"><svg aria-hidden="true"><use href="#i-delta"/></svg><b>Glider</b><div class="gl-dots" aria-hidden="true"><i></i><i></i><i></i></div><span id="gLoadNote" role="status">Loading the game...</span></div>
+        <div class="gl-load" id="gLoad"><svg aria-hidden="true"><use href="#a-mark"/></svg><b>Glider</b><div class="gl-dots" aria-hidden="true"><i></i><i></i><i></i></div><span id="gLoadNote" role="status">Loading the game...</span></div>
         <div class="gl-main">
             <div class="gl-bar">
                 <div class="gl-modes"><button type="button" id="gFreeTab" onclick="gMode(false)">Free play</button><button type="button" id="gPaidTab" onclick="gMode(true)">Wallet</button></div>
@@ -472,7 +671,7 @@ body.in-glider .recent { display: none; }
             </div>
             <div class="sky waiting" id="gSkyBox"><canvas id="gSky" aria-hidden="true"></canvas>
                 <div class="sky-text">
-                    <div class="gl-wait"><svg aria-hidden="true"><use href="#i-delta"/></svg><b>Next flight</b><div class="gl-meter"><i id="gMeter"></i></div></div>
+                    <div class="gl-wait"><svg aria-hidden="true"><use href="#a-mark"/></svg><b>Next flight</b><div class="gl-meter"><i id="gMeter"></i></div></div>
                     <div class="sky-x" id="gX">1.00×</div><div class="sky-note" id="gNote" role="status"></div></div>
                 <div class="gl-watch"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span id="gWatching">1</span><span>watching</span></div></div>
             <label class="terms" id="gTerms"><input type="checkbox" class="terms-check" onchange="saveTerms(this)"><span>I am 18 or older. I understand these are games of chance and I can lose my stake.</span></label>
@@ -509,14 +708,13 @@ body.in-glider .recent { display: none; }
 
 <div class="toast-stack" id="toastStack" role="status"></div>
 
-<!-- Menu -->
-<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)">
-    <div class="menu-drawer" role="dialog" aria-modal="true" aria-label="Menu" onclick="event.stopPropagation()">
-        <div class="modal-head"><h2>Menu</h2><button class="icon-btn close-btn" onclick="toggleMenu(false)" aria-label="Close menu"><svg class="icon"><use href="#i-x"/></svg></button></div>
-        <button class="menu-item" onclick="toggleMenu(false); openInfoModal()"><svg class="icon"><use href="#i-book"/></svg><span>How it works<small>Rules, odds and payouts</small></span></button>
-        <button class="menu-item" onclick="startDemo()"><svg class="icon"><use href="#i-play"/></svg><span>Memory game<small>Free practice, no money</small></span></button>
-        <button class="menu-item" onclick="startTutorial()"><svg class="icon"><use href="#i-eye"/></svg><span>Memory game tutorial<small>Learn it in one round</small></span></button>
-        <div class="account" style="border:0"><span class="hint" id="accountLabel">Not signed in</span><button class="btn btn-quiet" onclick="window.fbApi && window.fbApi.signOut(); toggleMenu(false)">Sign out</button></div>
+<!-- Take a break -->
+<div class="modal" id="breakModal" onclick="if (event.target === this) closeDialog('breakModal')">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="breakTitle">
+        <div class="modal-head"><h2 id="breakTitle">Take a break</h2><button class="icon-btn" onclick="closeDialog('breakModal')" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+        <div class="prose"><p>During a break you cannot deposit or place money bets. You can still withdraw. A break cannot be cancelled or made shorter.</p></div>
+        <div class="days" id="breakDays"></div>
+        <button class="btn btn-primary" id="breakBtn" onclick="startBreak()" disabled>Choose a length</button>
     </div>
 </div>
 
@@ -535,7 +733,7 @@ body.in-glider .recent { display: none; }
             <h3>Vault</h3>
             <p>A 4×4 grid hides 8 pairs. Turn two cards at a time and match them all within 40 seconds. Practice only, no money is used.</p>
             <h3>Memory game</h3>
-            <p>Free practice. Open it from the menu.</p>
+            <p>Free practice. Open Memory on the home page.</p>
         </div>
         <button class="btn btn-wide btn-modal" onclick="closeInfoModal()">Close</button>
     </div>
@@ -558,7 +756,7 @@ body.in-glider .recent { display: none; }
 <!-- Sign in -->
 <div id="authOverlay" class="auth-overlay">
     <div class="auth-side">
-        <div class="fan" aria-hidden="true"><i></i><i></i><i><svg style="color:#0c5c3d"><use href="#i-delta"/></svg></i></div>
+        <div class="fan" aria-hidden="true"><i></i><i></i><i><svg><use href="#a-mark"/></svg></i></div>
         <div class="auth-brand">Delta Prime</div>
         <p>Pick a card. Check it was fair.</p>
     </div>
@@ -609,7 +807,7 @@ const money = n => Math.round(n * 100) / 100;
 
 /* ---------- Server connection (same address that serves this page, or set window.CARD77_API) ---------- */
 const API_BASE = window.CARD77_API || '';
-async function api(path, body) {
+async function api(path, body, again = 0) {
     const u = window.fbAuth && window.fbAuth.currentUser;
     const headers = { 'Content-Type': 'application/json' };
     if (u) headers.Authorization = 'Bearer ' + await u.getIdToken();
@@ -618,15 +816,17 @@ async function api(path, body) {
     catch (e) { throw new Error('No connection.'); }
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { showAuth(); throw new Error('Please sign in.'); }
+    if (r.status === 429 && body === undefined && again < 5) { await new Promise(k => setTimeout(k, 280)); return api(path, body, again + 1); }   // two lookups at once
     if (!r.ok) throw new Error(j.error || 'Something went wrong.');
     return j;
 }
 function setWallet(kesString) { wallet = Number(kesString); updateUI(); }
-async function refreshWallet() { try { const w = await api('/api/wallet'); setWallet(w.balanceKES); savedPhone = w.phone; withdrawPending = w.withdrawPendingKES; updateWithdrawBtns(); } catch (e) {} }
+async function refreshWallet() { try { const w = await api('/api/wallet'); setWallet(w.balanceKES); savedPhone = w.phone; withdrawPending = w.withdrawPendingKES; breakUntil = w.breakUntil; showBreak(); updateWithdrawBtns(); } catch (e) {} }
 function updateWithdrawBtns() {
     const p = !!withdrawPending;
     $('qaWdLabel').textContent = p ? 'Processing' : 'Withdraw';
     $('wdBtn').textContent = p ? 'Processing' : 'Withdraw';
+    $('accPending').textContent = fmt(Number(withdrawPending) || 0);
 }
 
 /* ---------- Sign in (Firebase: email or phone) ---------- */
@@ -635,13 +835,16 @@ window.onAuthChanged = function (user) {
     $('authLoading').style.display = 'none';
     if (user) {
         $('authOverlay').style.display = 'none';
-        $('accountLabel').textContent = $('walletAccount').textContent = user.email || user.phoneNumber || 'Signed in';
+        const name = user.email || user.phoneNumber || 'Signed in';
+        $('accountLabel').textContent = $('walletAccount').textContent = name;
+        $('avatar').textContent = user.email ? name[0].toUpperCase() : '☎'; $('pwRow').style.display = user.email ? '' : 'none';
+        if (activeMode === 'bets') loadHistory();
         if (!window.signingUp) refreshWallet();
         gSync();
     } else {
         lexReset(); gSignedOut();
         wallet = 0; savedPhone = null; withdrawPending = null; updateUI(); updateWithdrawBtns();
-        $('accountLabel').textContent = 'Not signed in';
+        $('accountLabel').textContent = 'Not signed in'; breakUntil = null; showBreak(); hist = null; drawHistory(); switchMode('home');
         $('authForms').style.display = 'block';
         showAuth();
     }
@@ -715,7 +918,7 @@ const authCodeGo = () => authRun(async () => {
 });
 
 let wallet = 0;
-let savedPhone = null, withdrawPending = null;
+let savedPhone = null, withdrawPending = null, breakUntil = null;
 let winStreak = 0;
 
 const CHARSET_SAFE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -734,7 +937,7 @@ const distort = (base, charset = CHARSET_SAFE) => {
 
 function updateUI() {
     walletEl.textContent = fmt(wallet);
-    walletModalDisplay.textContent = fmt(wallet);
+    walletModalDisplay.textContent = $('accBalance').textContent = fmt(wallet);
     if (gPaidMode && $('gPads').children.length) gShow();
 }
 
@@ -789,9 +992,8 @@ function closeDialog(id) {
     if (dialogOpener && dialogOpener.focus) dialogOpener.focus({ focusVisible: false });
 }
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { toggleMenu(false); closeInfoModal(); closeWalletModal(); gHistory(false); }
+    if (e.key === 'Escape') { closeDialog('breakModal'); closeInfoModal(); closeWalletModal(); gHistory(false); }
 });
-function toggleMenu(open) { open ? openDialog('menuOverlay') : closeDialog('menuOverlay'); }
 function openInfoModal() { openDialog('infoModal'); }
 function closeInfoModal() { localStorage.setItem('seen_rules', '1'); closeDialog('infoModal'); }
 function openWalletModal() { updateUI(); refreshWallet(); openDialog('walletModal'); }
@@ -857,24 +1059,80 @@ function pollDeposit(id, tries = 0) {
 /* ============================================================
    MODE SWITCHER
    ============================================================ */
-let activeMode = 'lexicon';
+let activeMode = 'home';
+const VIEWS = { home: 'viewHome', lexicon: 'viewLexicon', glider: 'viewGlider', vault: 'viewVault', bets: 'viewBets', account: 'viewAccount' };
+const TITLES = { lexicon: 'Lexicon', glider: 'Glider', vault: 'Vault' };
 
 function switchMode(mode) {
     if (mode === activeMode) return;
     activeMode = mode;
 
-    const views = { lexicon: 'viewLexicon', glider: 'viewGlider', vault: 'viewVault' };
-    const btns  = { lexicon: 'modeLexicon', glider: 'modeGlider', vault: 'modeVault' };
-    
-    Object.keys(views).forEach(k => {
-        $(views[k]).classList.toggle('active', k === mode);
-        $(btns[k]).classList.toggle('active', k === mode);
-        if (k === mode) $(btns[k]).setAttribute('aria-current', 'page'); else $(btns[k]).removeAttribute('aria-current');
-    });
+    for (const k in VIEWS) {
+        const on = k === mode, tab = $(VIEWS[k].replace('view', 'mode')), dock = document.querySelector('.dock [data-m=' + k + ']');
+        $(VIEWS[k]).classList.toggle('active', on);
+        for (const b of [tab, dock]) if (b) { b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+    }
+    document.body.dataset.view = mode;
+    document.body.classList.toggle('in-game', mode in TITLES);
+    $('viewTitle').textContent = TITLES[mode] || '';
+    if (location.hash.slice(1) !== mode) location.hash = mode;       // so the phone's back button works
+    scrollTo(0, 0);
+    if (mode === 'bets') loadHistory();
+    if ((mode === 'lexicon' || mode === 'glider') && !localStorage.getItem('seen_rules')) openInfoModal();
 
     vaultForfeit(true);
     if (practising) lexReset();
     gWatch();
+}
+
+function fromHash() { const m = location.hash.slice(1); switchMode(m in VIEWS ? m : 'home'); }
+window.addEventListener('hashchange', fromHash);
+function goBack() { switchMode('home'); }
+
+/* ============================================================
+   ACCOUNT: history, password, taking a break
+   ============================================================ */
+let hist = null, histTab = 'bets';
+const when = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function showHistory(tab) { histTab = tab; drawHistory(); }
+async function loadHistory() {
+    if (!window.fbAuth || !window.fbAuth.currentUser) return;
+    try { hist = await api('/api/history'); } catch (e) { hist = { error: e.message }; }
+    drawHistory();
+}
+function drawHistory() {
+    $('hBets').classList.toggle('active', histTab === 'bets'); $('hMoves').classList.toggle('active', histTab === 'moves');
+    const none = t => '<p class="rows-empty">' + t + '</p>', row = (a, b, c, d, plus) => `<div class="row"><b>${a}</b><b class="${plus ? 'plus' : ''}">${b}</b><small>${c}</small><small>${d}</small></div>`;
+    const MOVES = { deposit: 'Deposit', withdraw_hold: 'Withdrawal', withdraw_refund: 'Withdrawal returned', test_credit: 'Test money' };
+    const STATE = { done: 'Done', paid: 'Paid', pending: 'Waiting', review: 'Being checked', rejected: 'Returned to wallet', failed: 'Not completed', duplicate: 'Being checked' };
+    let h;
+    if (!hist) h = none('Loading...');
+    else if (hist.error) h = none('Could not load your history. ' + hist.error);
+    else if (histTab === 'bets') h = hist.bets.map(b => row(b.game, b.status === 'won' ? '+' + fmt(Number(b.paidKES)) : b.status === 'open' ? 'In play' : 'No win', when(b.t), 'Stake ' + fmt(Number(b.stakeKES)) + (b.outX ? ' at ' + b.outX + 'x' : ''), b.status === 'won')).join('') || none('No money bets yet. Free play is not listed here.');
+    else h = hist.moves.map(m => { const n = Number(m.amountKES), ok = m.type !== 'deposit' || m.status === 'done'; return row(MOVES[m.type] || 'Other', (ok && n > 0 ? '+' : '') + fmt(n), when(m.t), STATE[m.status] || m.status, ok && n > 0); }).join('') || none('No deposits or withdrawals yet.');
+    $('histRows').innerHTML = h;
+}
+async function changePassword() {
+    const u = window.fbAuth && window.fbAuth.currentUser;
+    if (!u || !u.email) return;
+    try { await window.fbApi.reset(u.email); toast('We sent a password link to your email. Check spam too.', 'success', 6000); }
+    catch (e) { toast(AUTH_ERRORS[e.code] || 'Could not send the email. Try again.', 'error', 4000); }
+}
+let breakDays = 0;
+const BREAKS = [[1, '1 day'], [7, '7 days'], [30, '30 days'], [180, '6 months']];
+function openBreak() { pickBreak(0); openDialog('breakModal'); }
+function pickBreak(d) {
+    breakDays = d;
+    $('breakDays').innerHTML = BREAKS.map(([n, t]) => `<button class="btn" aria-pressed="${n === d}" onclick="pickBreak(${n})">${t}</button>`).join('');
+    $('breakBtn').disabled = !d; $('breakBtn').textContent = d ? 'Lock for ' + BREAKS.find(b => b[0] === d)[1] : 'Choose a length';
+}
+async function startBreak() {
+    $('breakBtn').disabled = true;
+    try { breakUntil = (await api('/api/break', { days: breakDays })).breakUntil; gStop(); showBreak(); closeDialog('breakModal'); toast('Your break has started.', 'success', 4000); }
+    catch (e) { toast(e.message, 'error', 4000); $('breakBtn').disabled = false; }
+}
+function showBreak() {
+    for (const id of ['homeBreak', 'accBreak']) { $(id).hidden = !breakUntil; $(id).textContent = breakUntil ? 'You are taking a break until ' + when(breakUntil) + '. Deposits and money bets are locked. You can still withdraw.' : ''; }
 }
 
 /* ============================================================
@@ -912,6 +1170,7 @@ function lexReset() {
     stopPractice();
     lexRound = null; lexBusy = false;
     $('viewLexicon').classList.remove('practising');
+    if (activeMode === 'lexicon') $('viewTitle').textContent = 'Lexicon';
     $('oddsText').textContent = '5 of 10';
     $('startBtn').textContent = 'Play'; $('startBtn').disabled = false;
     $('stakeSet').disabled = false;
@@ -944,7 +1203,7 @@ async function lexPlay() {
     const stake = parseFloat($('betInput').value);
     if (isNaN(stake) || stake < MIN_BET) return toast('Minimum stake is KES ' + MIN_BET + '.', 'error');
     if (maxStake && stake > maxStake) return toast('Maximum stake is KES ' + maxStake + '.', 'error');
-    if (wallet < stake) return toast('Your balance is below that stake. Deposit, or play the free memory game from the menu.', 'info', 5000);
+    if (wallet < stake) return toast('Your balance is below that stake. Deposit, or play a free game from the home page.', 'info', 5000);
     lexReset();
     const token = lexToken;
     lexBusy = true; $('startBtn').disabled = true; $('stakeSet').disabled = true;
@@ -1031,11 +1290,10 @@ function resetTimerBar() {
 }
 
 function startPractice(tutorial) {
-    toggleMenu(false);
     switchMode('lexicon');
     lexReset();                 // an unpicked money round is dropped, nothing charged
     practising = true; isTutorial = tutorial;
-    $('viewLexicon').classList.add('practising');
+    $('viewLexicon').classList.add('practising'); $('viewTitle').textContent = 'Memory game';
     $('startBtn').textContent = 'Stop practice';
     startLexiconRound();
     $('practiceHint').textContent = tutorial
@@ -1529,8 +1787,10 @@ function gDraw(t) {
     let tilt = bet ? 0 : -slope, a = 1;
     if (down) { const f = Math.min(1, (performance.now() - gCrashT) / 900); ex += f * 40; ey = Math.min(B - 6, ey + f * f * h); tilt = -slope + f * (slope + 1.1); a = 1 - f * .4; }
     c.save(); c.globalAlpha = a; c.translate(Math.min(ex, w - 30) + (bet ? 26 : 0), Math.min(ey, B) - 9); c.rotate(tilt); c.scale(1.35, 1.35);
-    c.fillStyle = '#f4efe1'; c.beginPath(); c.moveTo(24, 0); c.lineTo(-18, -13); c.lineTo(-9, 0); c.closePath(); c.fill();
-    c.fillStyle = color; c.beginPath(); c.moveTo(24, 0); c.lineTo(-18, 11); c.lineTo(-9, 0); c.closePath(); c.fill();
+    const shape = (fill, ...pts) => { c.fillStyle = fill; c.beginPath(); pts.forEach((q, k) => k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); };
+    shape('#e6eaff', [26, 0], [-14, -17], [-6, 0]); shape('#ff3f6e', [11, -6.4], [-2, -11.9], [2, 0], [11, 0]);
+    shape(down ? '#ff5a4d' : '#f2c14b', [26, 0], [-18, 14], [-6, 0]); shape('#b5164d', [9, 5.4], [-4, 9.5], [2, 0], [11, 0]);
+    shape('#3d1f86', [27, 0], [12, -3], [-9, 0], [12, 3]); shape('#8ff0ff', [21, -.8], [13, -2.6], [8, -.6]);
     c.restore();
 }
 
@@ -1662,8 +1922,8 @@ window.addEventListener('DOMContentLoaded', () => {
     lexReset();
     $('vaultGrid').innerHTML = '<div class="vault-card blank"><div class="vault-inner"><div class="vault-face vault-front"></div></div></div>'.repeat(16);
     updateUI();
-    if (!localStorage.getItem('seen_rules')) openInfoModal();
-    api('/api/health').then(h => { if (h.maxStakeKES) { maxStake = h.maxStakeKES; drawChips(); } }).catch(() => {});
+    fromHash();
+    api('/api/health').then(h => { $('tagGlider').textContent = h.gliderPaid ? 'Free play or real money' : 'Free play'; $('tagLexicon').textContent = h.lexiconPaid ? 'Pick a winning card' : 'Opens soon'; if (h.maxStakeKES) { maxStake = h.maxStakeKES; drawChips(); } }).catch(() => {});
 });
 
 document.addEventListener('contextmenu', e => e.preventDefault());

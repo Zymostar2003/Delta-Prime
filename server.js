@@ -105,6 +105,13 @@ async function claimPhone(id, phone) {
   catch (e) { if (e.code === '23505') return false; throw e; }
 }
 
+/* ---- taking a break: chosen by the player, and it cannot be shortened ---- */
+const BREAK_DAYS = [1, 7, 30, 180];
+function notOnBreak(p) {
+  if (p.break_until > Date.now()) fail(403, 'You are taking a break until ' + new Date(p.break_until).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '.');
+  return p;
+}
+
 /* ---- M-Pesa (Daraja STK Push) ---- */
 const DARAJA = {
   base: process.env.DARAJA_BASE || (process.env.DARAJA_ENV === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke'),
@@ -215,13 +222,38 @@ c.append(a,r);o.append(c);});}
 
 /* ---- routes ---- */
 const routes = {
-  'GET /api/health': async () => ({ ok: true, lastStk, missingMpesaSettings: missingSettings(), testMode: TEST_MODE, minStakeKES: CFG.minStake / 100, maxStakeKES: CFG.maxStake / 100 }),
+  'GET /api/health': async () => ({ ok: true, lastStk, missingMpesaSettings: missingSettings(), testMode: TEST_MODE, lexiconPaid: LEXICON_PAID, gliderPaid: GLIDER_PAID, minStakeKES: CFG.minStake / 100, maxStakeKES: CFG.maxStake / 100 }),
 
   'GET /api/wallet': async (req) => {
     const p = (await auth(req));
     const wd = await pendingWithdrawals(db, p.id);
     const recent = (await db.query('SELECT t, type, amount FROM card77.ledger WHERE player_id = $1 ORDER BY id DESC LIMIT 20', [p.id])).rows;
-    return { balanceKES: kes(p.balance), phone: localPhone(p.phone), withdrawPendingKES: wd.n ? kes(wd.total) : null, recent: recent.map(e => ({ t: e.t, type: e.type, amountKES: kes(e.amount) })) };
+    return { balanceKES: kes(p.balance), phone: localPhone(p.phone), withdrawPendingKES: wd.n ? kes(wd.total) : null, breakUntil: p.break_until > Date.now() ? p.break_until : null, recent: recent.map(e => ({ t: e.t, type: e.type, amountKES: kes(e.amount) })) };
+  },
+
+  'GET /api/history': async (req) => {
+    const p = await auth(req);
+    const [bets, moves] = await Promise.all([
+      db.query(`SELECT * FROM (
+          (SELECT 'Glider' AS game, t, stake, status, out100, paid FROM card77.glider_bets WHERE player_id = $1 ORDER BY round_n DESC LIMIT 50)
+          UNION ALL
+          (SELECT 'Lexicon', t, stake, CASE WHEN paid > 0 THEN 'won' ELSE 'lost' END, NULL, paid FROM card77.lexicon_rounds WHERE player_id = $1 ORDER BY t DESC LIMIT 50)
+        ) b ORDER BY t DESC LIMIT 50`, [p.id]),
+      db.query(`SELECT * FROM (
+          (SELECT l.t, l.type, l.amount, coalesce(w.status, 'done') AS status FROM card77.ledger l LEFT JOIN card77.withdrawals w ON w.id = l.ref AND l.type = 'withdraw_hold'
+            WHERE l.player_id = $1 AND l.type NOT IN ('stake', 'win') ORDER BY l.id DESC LIMIT 50)
+          UNION ALL
+          (SELECT created_at, 'deposit', amount, status FROM card77.deposits WHERE player_id = $1 AND status <> 'paid' ORDER BY created_at DESC LIMIT 20)
+        ) m ORDER BY t DESC LIMIT 50`, [p.id])]);
+    return { bets: bets.rows.map(b => ({ game: b.game, t: b.t, stakeKES: kes(b.stake), status: b.status, outX: b.out100 ? kes(b.out100) : null, paidKES: kes(b.paid) })),
+      moves: moves.rows.map(m => ({ t: m.t, type: m.type, amountKES: kes(m.amount), status: m.status })) };
+  },
+
+  'POST /api/break': async (req) => {
+    const p = await auth(req), days = (await readBody(req)).days;
+    if (!BREAK_DAYS.includes(days)) fail(400, 'Choose how long your break should be.');
+    const r = await db.query('UPDATE card77.players SET break_until = GREATEST(break_until, $2) WHERE id = $1 RETURNING break_until', [p.id, Date.now() + days * 86400000]);
+    return { breakUntil: r.rows[0].break_until };
   },
 
   'POST /api/profile': async (req) => {
@@ -279,7 +311,7 @@ const routes = {
   },
 
   'POST /api/deposit/start': async (req) => {
-    const p = (await auth(req)), b = await readBody(req), phone = p.phone || normPhone(b.phoneNumber), amt = Math.round(Number(b.amountKES) * 100), now = Date.now();
+    const p = notOnBreak(await auth(req)), b = await readBody(req), phone = p.phone || normPhone(b.phoneNumber), amt = Math.round(Number(b.amountKES) * 100), now = Date.now();
     if (!phone) fail(400, 'Enter a valid Safaricom number, for example 0712345678.');
     if (!Number.isFinite(amt) || amt % 100 !== 0 || amt < DEP.min || amt > DEP.max) fail(400, 'Deposit between KES ' + DEP.min / 100 + ' and KES ' + DEP.max / 100 + ', in whole shillings.');
     if (!p.phone && !await claimPhone(p.id, phone)) fail(409, 'That number is already registered to another account.');
@@ -328,7 +360,7 @@ const routes = {
 
   'POST /api/lexicon/start': async (req) => {
     if (!LEXICON_PAID) fail(403, 'Real-money Lexicon rounds are not available yet.');
-    const p = (await auth(req)), stake = Math.round(Number((await readBody(req)).stakeKES) * 100);
+    const p = notOnBreak(await auth(req)), stake = Math.round(Number((await readBody(req)).stakeKES) * 100);
     if (!Number.isFinite(stake) || stake < CFG.minStake) fail(400, 'Minimum stake is KES ' + CFG.minStake / 100 + '.');
     if (stake > CFG.maxStake) fail(400, 'Maximum stake is KES ' + CFG.maxStake / 100 + '.');
     if (stake > p.balance) fail(400, 'Insufficient balance.');
@@ -367,7 +399,7 @@ const routes = {
   },
 };
 
-const glider = require('./glider')({ auth, readBody, fail, kes, minStake: CFG.minStake, maxStake: CFG.maxStake, float: FLOAT, paid: GLIDER_PAID, origin: ORIGIN });
+const glider = require('./glider')({ auth, notOnBreak, readBody, fail, kes, minStake: CFG.minStake, maxStake: CFG.maxStake, float: FLOAT, paid: GLIDER_PAID, origin: ORIGIN });
 Object.assign(routes, glider.routes);
 
 /* ---- server ---- */
