@@ -1,0 +1,161 @@
+'use strict';
+/* Glider: a crash game with rounds shared by everyone. The multiplier climbs from 1.00x until the glider
+   falls; cash out before that and the stake is paid times the multiplier. Rounds and bets live in PostgreSQL,
+   so a restart, or two servers running side by side during a deploy, cannot lose or repeat a bet. */
+const crypto = require('crypto');
+const db = require('./db');
+
+const RTP = 95;                  // percent of stakes that goes back to players on average, at any cash-out point
+const GROWTH = 0.00006;          // per ms: 2x after about 12 s, 10x after 38 s
+const MAX100 = 10000;            // multipliers are kept x100. Every flight ends at 100x and pays whoever is left.
+const BET_MS = 7000, PAUSE_MS = 4000;
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const xs = m100 => (m100 / 100).toFixed(2);
+
+/* P(crash >= m) = 0.95 / m, so no cash-out point is better than another. The page repeats this sum to check a round. */
+function crashFrom(proof) {
+  const h = parseInt(sha('crash:' + proof).slice(0, 13), 16) / 2 ** 52;
+  return Math.min(MAX100, Math.max(100, Math.floor(RTP / (1 - h))));
+}
+const multAt = ms => Math.min(MAX100, Math.floor(100 * Math.exp(GROWTH * Math.max(0, ms))));
+const flightMs = crash100 => Math.ceil(Math.log(crash100 / 100) / GROWTH);
+
+module.exports = function glider({ auth, readBody, fail, kes, minStake, maxStake, float, paid, origin }) {
+  const maxPay = Math.floor(float * 0.10);       // most one bet can pay; it cashes out by itself there
+  const maxRound = Math.floor(float * 0.50);     // most all bets of one round can pay together
+
+  /* ---- rounds: the next one is made when somebody needs it, so an empty site does no work ---- */
+  let cur = null, making = null;
+  const over = (r, now) => now >= r.crash_at + PAUSE_MS;
+  async function round() {
+    if (cur && !over(cur, Date.now())) return cur;
+    return making = making || makeRound().finally(() => { making = null; });
+  }
+  async function makeRound() {
+    const latest = async () => (await db.query('SELECT * FROM card77.glider_rounds ORDER BY n DESC LIMIT 1')).rows[0];
+    let r = await latest();
+    if (!r || over(r, Date.now())) {
+      /* the crash point is fixed here, before betting opens. Only the seal leaves the server until the crash. */
+      const n = r ? r.n + 1 : 1, proof = n + ':' + crypto.randomBytes(32).toString('hex');
+      const crash = crashFrom(proof), opens = Date.now(), starts = opens + BET_MS;
+      await db.query('INSERT INTO card77.glider_rounds (n, opens_at, starts_at, crash_at, crash100, seal, proof) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (n) DO NOTHING',
+        [n, opens, starts, starts + flightMs(crash), crash, sha(proof), proof]);
+      r = await latest();
+    }
+    return cur = r;
+  }
+  const phaseOf = (r, now) => now < r.starts_at ? 'bet' : now < r.crash_at ? 'fly' : 'crash';
+  async function state() {
+    const r = await round(), now = Date.now(), phase = phaseOf(r, now);
+    const past = (await history(r, phase)).map(xs);
+    const s = { now, n: r.n, phase, seal: r.seal, startsAt: r.starts_at, past, paid, minStakeKES: minStake / 100, maxStakeKES: maxStake / 100, maxPayKES: maxPay / 100 };
+    if (phase === 'crash') { s.crash = xs(r.crash100); s.proof = r.proof; }
+    return s;
+  }
+  let hist = { key: '', rows: [] };
+  async function history(r, phase) {
+    const upTo = phase === 'crash' ? r.n : r.n - 1, key = String(upTo);
+    if (hist.key !== key) hist = { key, rows: (await db.query('SELECT crash100 FROM card77.glider_rounds WHERE n <= $1 ORDER BY n DESC LIMIT 14', [upTo])).rows.map(x => x.crash100) };
+    return hist.rows;
+  }
+
+  /* ---- live feed ---- */
+  const viewers = new Set();
+  let running = false;
+  async function run() {
+    if (!viewers.size) { running = false; return; }
+    let wait = 2000;
+    try {
+      const s = await state(), line = 'data: ' + JSON.stringify(s) + '\n\n';
+      for (const res of viewers) res.write(line);
+      const next = s.phase === 'bet' ? cur.starts_at : s.phase === 'fly' ? cur.crash_at : cur.crash_at + PAUSE_MS;
+      wait = Math.max(0, next - Date.now()) + 1;
+      if (s.phase === 'crash') settle();
+    } catch (e) { console.error('Glider round failed, will retry:', e.message); }
+    setTimeout(run, wait);
+  }
+  function live(req, res) {
+    if (viewers.size >= 1000) { res.writeHead(503); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no', 'Access-Control-Allow-Origin': origin });
+    res.write('retry: 2000\n\n');
+    viewers.add(res);
+    const beat = setInterval(() => res.write(':\n\n'), 20000);
+    res.on('close', () => { viewers.delete(res); clearInterval(beat); });
+    if (!running) { running = true; run(); }
+    else state().then(s => res.write('data: ' + JSON.stringify(s) + '\n\n')).catch(() => {});
+  }
+
+  /* ---- bets ---- */
+  /* Decides one bet as of the time `at`. The row lock means it is paid once, whoever asks. */
+  const resolve = (n, playerId, at, manual) => db.tx(async c => {
+    const b = (await c.query('SELECT b.*, r.starts_at, r.crash_at, r.crash100 FROM card77.glider_bets b JOIN card77.glider_rounds r ON r.n = b.round_n WHERE b.round_n = $1 AND b.player_id = $2 FOR UPDATE OF b', [n, playerId])).rows[0];
+    if (!b || b.status !== 'open' || at < b.starts_at) return b;
+    const down = at >= b.crash_at, reached = down ? b.crash100 : multAt(at - b.starts_at);
+    let out = null;
+    if (b.auto100 <= reached) out = b.auto100;
+    else if (!down && manual) out = reached;
+    else if (!down) return b;
+    b.status = out ? 'won' : 'lost'; b.out100 = out; b.paid = out ? Math.floor(b.stake * out / 100) : 0;
+    if (out) await db.post(c, playerId, 'win', b.paid, 'glider:' + n);
+    await c.query('UPDATE card77.glider_bets SET status = $3, out100 = $4, paid = $5 WHERE round_n = $1 AND player_id = $2', [n, playerId, b.status, out, b.paid]);
+    return b;
+  });
+  /* finishes bets whose round is over, also after a restart or when nobody is watching */
+  let settling = false;
+  async function settle() {
+    if (settling) return;
+    settling = true;
+    try {
+      const open = (await db.query("SELECT b.round_n, b.player_id FROM card77.glider_bets b JOIN card77.glider_rounds r ON r.n = b.round_n WHERE b.status = 'open' AND r.crash_at <= $1", [Date.now()])).rows;
+      for (const b of open) await resolve(b.round_n, b.player_id, Date.now(), false);
+    } catch (e) { console.error('Glider settlement failed, will retry:', e.message); }
+    finally { settling = false; }
+  }
+  async function view(b, playerId) {
+    const balance = (await db.query('SELECT balance FROM card77.players WHERE id = $1', [playerId])).rows[0].balance;
+    return { balanceKES: kes(balance), bet: b ? { n: b.round_n, stakeKES: kes(b.stake), autoX: xs(b.auto100), status: b.status, outX: b.out100 ? xs(b.out100) : null, paidKES: kes(b.paid) } : null };
+  }
+
+  const routes = {
+    'GET /api/glider/state': async () => state(),
+
+    'GET /api/glider/me': async (req) => {
+      const p = await auth(req, true);
+      const last = (await db.query('SELECT round_n FROM card77.glider_bets WHERE player_id = $1 ORDER BY round_n DESC LIMIT 1', [p.id])).rows[0];
+      return view(last && await resolve(last.round_n, p.id, Date.now(), false), p.id);
+    },
+
+    'POST /api/glider/bet': async (req) => {
+      if (!paid) fail(403, 'Real-money Glider rounds are not available yet.');
+      const p = await auth(req), body = await readBody(req), stake = Math.round(Number(body.stakeKES) * 100);
+      if (!Number.isFinite(stake) || stake < minStake) fail(400, 'Minimum stake is KES ' + minStake / 100 + '.');
+      if (stake > maxStake) fail(400, 'Maximum stake is KES ' + maxStake / 100 + '.');
+      const wanted = body.autoX == null ? MAX100 : Math.round(Number(body.autoX) * 100);
+      if (!Number.isFinite(wanted) || wanted < 101) fail(400, 'Auto cash-out must be 1.01 or more.');
+      const auto = Math.min(wanted, MAX100, Math.floor(maxPay * 100 / stake)), most = Math.floor(stake * auto / 100);
+      const r = await round();
+      if (body.n !== r.n) fail(409, 'Betting for that round has closed.');
+      const bet = await db.tx(async c => {
+        await c.query('SELECT 1 FROM card77.glider_rounds WHERE n = $1 FOR UPDATE', [r.n]);    // one bet at a time, so the round limit holds
+        const sum = (await c.query('SELECT coalesce(sum(stake * auto100 / 100), 0)::bigint AS most, count(*) FILTER (WHERE player_id = $2) AS mine FROM card77.glider_bets WHERE round_n = $1', [r.n, p.id])).rows[0];
+        if (Date.now() >= r.starts_at) fail(409, 'Betting for that round has closed.');
+        if (sum.mine) fail(409, 'You already have a bet in this round.');
+        if (sum.most + most > maxRound) fail(409, 'This round is full. Try the next one.');
+        await db.post(c, p.id, 'stake', -stake, 'glider:' + r.n);
+        return (await c.query("INSERT INTO card77.glider_bets (round_n, player_id, stake, auto100, status, t) VALUES ($1, $2, $3, $4, 'open', $5) RETURNING *", [r.n, p.id, stake, auto, Date.now()])).rows[0];
+      });
+      return view(bet, p.id);
+    },
+
+    'POST /api/glider/cashout': async (req) => {
+      const at = Date.now();        // the moment the request arrived, before any waiting
+      const p = await auth(req, true), n = (await readBody(req)).n;
+      if (!Number.isSafeInteger(n)) fail(400, 'Bet not found.');
+      const b = await resolve(n, p.id, at, true);
+      if (!b) fail(400, 'Bet not found.');
+      return view(b, p.id);
+    },
+  };
+  return { routes, live, settle };
+};
+Object.assign(module.exports, { crashFrom, multAt, flightMs });
