@@ -5,9 +5,9 @@
 const crypto = require('crypto');
 const db = require('./db');
 
-const RTP = 95;                  // percent of stakes that goes back to players on average, at any cash-out point
+const RTP = 90;                  // percent of stakes that goes back to players on average, at any cash-out point
 const GROWTH = 0.00006;          // per ms: 2x after about 12 s, 10x after 38 s
-const MAX100 = 10000;            // multipliers are kept x100. Every flight ends at 100x and pays whoever is left.
+const MAX100 = 18000000;         // multipliers are kept x100. Every flight ends at 180,000x and pays whoever is left.
 const BET_MS = 7000, PAUSE_MS = 4000;
 const MIN_FLIGHT_MS = 1000;      // even a 1.00x crash gets a short flight, so bets are not killed at take-off
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
