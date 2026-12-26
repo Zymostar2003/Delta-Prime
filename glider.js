@@ -9,6 +9,7 @@ const RTP = 95;                  // percent of stakes that goes back to players 
 const GROWTH = 0.00006;          // per ms: 2x after about 12 s, 10x after 38 s
 const MAX100 = 10000;            // multipliers are kept x100. Every flight ends at 100x and pays whoever is left.
 const BET_MS = 7000, PAUSE_MS = 4000;
+const MIN_FLIGHT_MS = 1000;      // even a 1.00x crash gets a short flight, so bets are not killed at take-off
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const xs = m100 => (m100 / 100).toFixed(2);
 
@@ -18,7 +19,7 @@ function crashFrom(proof) {
   return Math.min(MAX100, Math.max(100, Math.floor(RTP / (1 - h))));
 }
 const multAt = ms => Math.min(MAX100, Math.floor(100 * Math.exp(GROWTH * Math.max(0, ms))));
-const flightMs = crash100 => Math.ceil(Math.log(crash100 / 100) / GROWTH);
+const flightMs = crash100 => Math.max(MIN_FLIGHT_MS, Math.ceil(Math.log(crash100 / 100) / GROWTH));
 
 module.exports = function glider({ auth, canPlay, readBody, fail, kes, minStake, maxStake, float, paid, origin }) {
   const maxPay = Math.floor(float * 0.10);       // most one bet can pay; it cashes out by itself there
@@ -138,7 +139,7 @@ module.exports = function glider({ auth, canPlay, readBody, fail, kes, minStake,
   }
   async function view(list, playerId) {
     const balance = (await db.query('SELECT balance FROM card77.players WHERE id = $1', [playerId])).rows[0].balance;
-    return { balanceKES: kes(balance), bets: list.map(b => ({ n: b.round_n, slot: b.slot, stakeKES: kes(b.stake), autoX: xs(b.auto100), status: b.status, outX: b.out100 ? xs(b.out100) : null, paidKES: kes(b.paid) })) };
+    return { balanceKES: kes(balance), bets: list.map(b => ({ n: b.round_n, slot: b.slot, stakeKES: kes(b.stake), autoX: xs(b.auto100), status: b.status, outX: b.out100 ? xs(b.out100) : null, paidKES: b.paid != null ? kes(b.paid) : null })) };
   }
 
   /* each player has two bet boxes per round */
