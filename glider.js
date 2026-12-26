@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 
-const RTP = 95;                  // percent of stakes that goes back to players on average, at any cash-out point
+const RTP = 65;                  // percent of stakes that goes back to players on average, at any cash-out point
 const GROWTH = 0.00006;          // per ms: 2x after about 12 s, 10x after 38 s
 const MAX100 = 10000;            // multipliers are kept x100. Every flight ends at 100x and pays whoever is left.
 const BET_MS = 7000, PAUSE_MS = 4000;
@@ -120,7 +120,7 @@ module.exports = function glider({ auth, canPlay, readBody, fail, kes, minStake,
     if (b.auto100 <= reached) out = b.auto100;
     else if (!down && manual) out = reached;
     else if (!down) return b;
-    b.status = out ? 'won' : 'lost'; b.out100 = out; b.paid = out ? Math.floor(b.stake * out / 100) : 0;
+    b.status = out ? 'won' : 'lost'; b.out100 = out; b.paid = out ? Math.min(maxPay, Math.floor(b.stake * out / 100)) : 0;
     if (out) await db.post(c, playerId, 'win', b.paid, 'glider:' + n);
     await c.query('UPDATE card77.glider_bets SET status = $4, out100 = $5, paid = $6 WHERE round_n = $1 AND player_id = $2 AND slot = $3', [n, playerId, slot, b.status, out, b.paid]);
     push();
@@ -164,7 +164,7 @@ module.exports = function glider({ auth, canPlay, readBody, fail, kes, minStake,
       const slot = slotOf(body);
       const wanted = body.autoX == null ? MAX100 : Math.round(Number(body.autoX) * 100);
       if (!Number.isFinite(wanted) || wanted < 101) fail(400, 'Auto cash-out must be 1.01 or more.');
-      const auto = Math.min(wanted, MAX100, Math.floor(maxPay * 100 / stake)), most = Math.floor(stake * auto / 100);
+      const auto = Math.min(wanted, MAX100, Math.floor((maxPay * 100) / stake)), most = Math.floor(stake * auto / 100);
       const r = await round();
       if (body.n !== r.n) fail(409, 'Betting for that round has closed.');
       const bet = await db.tx(async c => {
