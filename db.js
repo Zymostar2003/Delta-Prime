@@ -3,7 +3,11 @@
 const pg = require('pg');
 pg.types.setTypeParser(20, Number);   // bigint: safe, amounts stay far below 2^53
 
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: Number(process.env.DB_POOL_MAX || 10), connectionTimeoutMillis: 10000 });
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: Number(process.env.DB_POOL_MAX || 10),
+  connectionTimeoutMillis: 10000,
+});
 pool.on('error', e => console.error('Database connection lost:', e.message));   // the pool reconnects by itself
 
 const SCHEMA = `
@@ -90,9 +94,17 @@ CREATE TABLE IF NOT EXISTS card77.glider_bets (
 );
 /* tables made before there were two bets per round */
 ALTER TABLE card77.glider_bets ADD COLUMN IF NOT EXISTS slot smallint NOT NULL DEFAULT 1;
-DO $$ BEGIN
-  IF (SELECT array_length(conkey, 1) FROM pg_constraint WHERE conrelid = 'card77.glider_bets'::regclass AND contype = 'p') = 2 THEN
-    ALTER TABLE card77.glider_bets DROP CONSTRAINT glider_bets_pkey, ADD PRIMARY KEY (round_n, player_id, slot);
+DO $$
+DECLARE pk_name text;
+BEGIN
+  SELECT con.conname INTO pk_name
+  FROM pg_constraint con
+  WHERE con.conrelid = 'card77.glider_bets'::regclass
+    AND con.contype = 'p'
+    AND array_length(con.conkey, 1) = 2;
+  IF pk_name IS NOT NULL THEN
+    EXECUTE format('ALTER TABLE card77.glider_bets DROP CONSTRAINT %I', pk_name);
+    ALTER TABLE card77.glider_bets ADD PRIMARY KEY (round_n, player_id, slot);
   END IF;
 END $$;
 CREATE INDEX IF NOT EXISTS glider_bets_player ON card77.glider_bets (player_id, round_n);
@@ -127,17 +139,33 @@ const init = () => tx(async c => {
 
 /* stores the value the first time, then always returns the stored one */
 async function metaOnce(c, key, value) {
-  await c.query('INSERT INTO card77.meta (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING', [key, value]);
-  return (await c.query('SELECT value FROM card77.meta WHERE key = $1', [key])).rows[0].value;
+  await c.query(
+    'INSERT INTO card77.meta (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING',
+    [key, value]
+  );
+  const r = await c.query('SELECT value FROM card77.meta WHERE key = $1', [key]);
+  if (!r.rows.length) throw new Error(`Missing meta key: ${key}`);
+  return r.rows[0].value;
 }
 
 /* wallet: every balance change goes through here and is a ledger entry. c must be inside tx(). */
 async function post(c, playerId, type, amount, ref) {
-  const r = await c.query('UPDATE card77.players SET balance = balance + $2 WHERE id = $1 AND balance + $2 >= 0 RETURNING balance', [playerId, amount]);
-  if (!r.rows.length) throw new Error('Insufficient balance.');
-  await c.query('INSERT INTO card77.ledger (player_id, t, type, amount, balance, ref) VALUES ($1, $2, $3, $4, $5, $6)',
-    [playerId, Date.now(), type, amount, r.rows[0].balance, ref || null]);
-  return r.rows[0].balance;
+  const uid = String(playerId);
+  const r = await c.query(
+    'UPDATE card77.players SET balance = balance + $2 WHERE id = $1 AND balance + $2 >= 0 RETURNING balance',
+    [uid, amount]
+  );
+  if (!r.rows.length) {
+    const exists = await c.query('SELECT 1 FROM card77.players WHERE id = $1', [uid]);
+    if (!exists.rows.length) throw new Error(`Player not found: ${uid}`);
+    throw new Error('Insufficient balance.');
+  }
+  const balance = r.rows[0].balance;
+  await c.query(
+    'INSERT INTO card77.ledger (player_id, t, type, amount, balance, ref) VALUES ($1, $2, $3, $4, $5, $6)',
+    [uid, Date.now(), type, amount, balance, ref || null]
+  );
+  return balance;
 }
 
 module.exports = { pool, query, tx, init, metaOnce, post };
