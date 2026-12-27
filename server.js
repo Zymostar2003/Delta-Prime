@@ -453,7 +453,19 @@ const routes = {
   },
 };
 
-const glider = require('./glider')({ auth, canPlay, readBody, fail, kes, minStake: CFG.minStake, maxStake: CFG.maxStake, float: FLOAT, paid: GLIDER_PAID, origin: ORIGIN });
+const glider = require('./glider')({
+  db,
+  auth,
+  canPlay,
+  readBody,
+  fail,
+  minStake: CFG.minStake,
+  maxStake: CFG.maxStake,
+  maxPay: FLOAT,
+  maxRound: FLOAT,
+  paid: GLIDER_PAID,
+  origin: ORIGIN,
+});
 Object.assign(routes, glider.routes);
 
 /* ---- server ---- */
